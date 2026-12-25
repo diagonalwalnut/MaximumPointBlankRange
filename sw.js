@@ -1,6 +1,6 @@
 // Keeps the whole app on the device so it opens with no signal.
 // VERSION is a hash of the files below. After changing any of them run `npm run stamp`; `npm test` fails if you forget.
-const VERSION='651d63ca565e';
+const VERSION='b07578cd633b';
 const FILES=[
   './','styles.css','manifest.webmanifest',
   'js/app.js','js/ballistics.js','js/bullets.js','js/loads.js','js/presets.js','js/store.js',

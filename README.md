@@ -5,6 +5,7 @@ A rifle ballistics app for Android. Give it a load and it shows the best zero, h
 - **My ammo** holds your own loads. The minimum is a bullet and a muzzle velocity.
 - **Update velocity** takes an average or your chronograph shots, shows old and new side by side, and keeps history.
 - **Bullet library** ships inside the app and picks up newer copies when online.
+- **Learn** has short articles on the physics.
 - **Back up and restore** moves your ammo to another phone.
 
 ## Work on it

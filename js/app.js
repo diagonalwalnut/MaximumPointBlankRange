@@ -111,15 +111,17 @@ $('zones').addEventListener('click',e=>{const z=e.target.value;if(z){$('zone').v
 
 /* Screens */
 function show(screen){
-  const ammo=screen==='ammo';
-  $('ammo').hidden=!ammo;$('calc').hidden=ammo;$('top').classList.toggle('plain',ammo);
-  $('tab-calc').toggleAttribute('aria-current',!ammo);$('tab-ammo').toggleAttribute('aria-current',ammo);
-  (ammo?$('tab-ammo'):$('tab-calc')).setAttribute('aria-current','page');
-  if(ammo){$('bar').hidden=true;list()}else{calc()}
+  for(const id of ['calc','ammo','learn']){
+    $(id).hidden=id!==screen;
+    if(id===screen)$('tab-'+id).setAttribute('aria-current','page');else $('tab-'+id).removeAttribute('aria-current');
+  }
+  $('top').classList.toggle('plain',screen!=='calc');
+  if(screen!=='calc')$('bar').hidden=true;
+  if(screen==='ammo')list();
+  if(screen==='calc')calc();
   scrollTo(0,0);
 }
-$('tab-calc').onclick=()=>show('calc');
-$('tab-ammo').onclick=()=>show('ammo');
+for(const id of ['calc','ammo','learn'])$('tab-'+id).onclick=()=>show(id);
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 
 /* Saving */
@@ -423,7 +425,7 @@ async function start(){
   native()?.onBack(()=>{
     const open=document.querySelector('dialog[open]');
     if(open){open.close();return true}
-    if(!$('ammo').hidden){show('calc');return true}
+    if($('calc').hidden){show('calc');return true}
     return false;
   });
   try{shipped=await (await fetch('data/bullets.json')).json()}catch{}

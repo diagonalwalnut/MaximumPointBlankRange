@@ -96,3 +96,7 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:p
 #toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 12px;font-weight:600}
 #toast span{overflow-wrap:anywhere}
 #toast button{border-color:var(--bg);color:var(--bg);flex:none}
+.article{max-width:66ch;border-bottom:1px solid var(--line)}
+.article summary{font:700 22px/1.15 "Barlow Condensed","Arial Narrow",sans-serif;padding:8px 0}
+.article summary::before{content:"+";width:24px;flex:none}.article[open] summary::before{content:"−"}
+.tabs button{padding:0 8px}
