@@ -17,8 +17,9 @@
 <div id="bar" hidden></div>
 <header id="top" class="band">
   <h1>Maximum point blank range</h1>
-  <div class="pick"><label for="load">Load</label><select id="load"></select></div>
-  <div class="hero">
+  <nav class="tabs" aria-label="Screens"><button type="button" id="tab-calc" aria-current="page">Calculator</button><button type="button" id="tab-ammo">My ammo</button></nav>
+  <div class="pick" id="pick"><label for="load">Load</label><select id="load"></select></div>
+  <div class="hero" id="hero">
     <div>
       <p class="lead" id="lead">Hold dead on out to</p>
       <div class="big" id="big">&nbsp;</div>
@@ -32,9 +33,10 @@
 </header>
 
 <main>
+<div id="calc">
 <section class="band two">
   <div>
-    <h2>Your load</h2>
+    <h2>This load</h2>
     <p class="est" id="est"></p>
     <form class="form" id="form" novalidate>
       <div><label for="mv">Muzzle velocity, fps</label><input id="mv" type="number" inputmode="decimal" step="any"></div>
@@ -46,23 +48,24 @@
         <input id="zone" type="number" inputmode="decimal" step="any"></div>
       <div><label for="sight">Sight height, in</label><input id="sight" type="number" inputmode="decimal" step="any"><p class="hint">Center of the bore to center of the scope.<span id="sightest" hidden> This one is an estimate, so measure yours.</span></p></div>
       <div><label for="si">Sight in at, yd</label><input id="si" type="number" inputmode="decimal" step="any"><p class="hint">Where your target will be.</p></div>
-      <div><label for="alt">Altitude, ft</label><input id="alt" type="number" inputmode="decimal" step="any"></div>
-      <div><label for="temp">Temperature, °F</label><input id="temp" type="number" inputmode="text" step="any"></div>
       <p class="err wide" id="err" role="alert" hidden></p>
-      <div class="wide row">
-        <div><label for="name">Name this load</label><input id="name" type="text" maxlength="60" autocomplete="off"></div>
-        <button class="main" id="save">Save load</button>
-        <button type="button" id="del" hidden>Delete</button>
-        <button type="button" id="undo" hidden>Undo delete</button>
-      </div>
-      <p class="hint wide" id="note" role="status"></p>
+      <fieldset class="wide day"><legend>Today’s conditions</legend>
+        <div class="form">
+          <div><label for="alt">Altitude, ft</label><input id="alt" type="number" inputmode="decimal" step="any"></div>
+          <div><label for="temp">Temperature, °F</label><input id="temp" type="number" inputmode="text" step="any"></div>
+        </div>
+      </fieldset>
     </form>
-    <div class="row" style="margin-top:14px">
-      <button type="button" id="backup">Back up loads</button>
-      <button type="button" id="restore">Restore loads</button>
-      <input id="file" type="file" accept=".json,application/json" aria-label="Backup file" hidden>
+    <div id="dirty" class="est" hidden>
+      <p>You changed the numbers for this ammo and haven’t saved them.</p>
+      <div class="row"><button type="button" id="savechanges">Save changes</button><button type="button" id="revert">Undo changes</button></div>
     </div>
-    <p class="hint">Use a backup file to move saved loads to another device.</p>
+    <div class="row" style="margin-top:14px">
+      <button type="button" class="main" id="velocity" hidden>Update velocity</button>
+      <button type="button" id="edit" hidden>Edit details</button>
+      <button type="button" class="main" id="saveas">Save to My ammo</button>
+    </div>
+    <p class="hint" id="note" role="status"></p>
   </div>
   <div>
     <h2>Drop table</h2>
@@ -92,7 +95,85 @@
     <p style="margin-top:14px">Chuck Hawks' rifle trajectory table lists point blank ranges for a 3 inch rise and fall. On its 14 loads marked that way that I compared, from .243 to .30-30, this math came within 2 yards of every one.</p>
   </div>
 </section>
+</div>
+
+<div id="ammo" hidden>
+<section class="band">
+  <h2>My ammo</h2>
+  <p><button type="button" class="main" id="add">Add ammo</button></p>
+  <p class="est" id="backupdue" hidden>Your ammo has changed since your last backup. Uninstalling the app erases it, so back it up.</p>
+  <ul id="list" class="cards"></ul>
+  <div class="row"><button type="button" id="backup">Back up</button><button type="button" id="restore">Restore</button><input id="file" type="file" accept=".json,application/json" aria-label="Backup file" hidden></div>
+  <p class="hint">A backup file holds your saved ammo and your own bullets. Keep it somewhere other than this phone.</p>
+  <p class="hint" id="ammonote" role="status"></p>
+  <h2 style="margin-top:32px">Bullet library</h2>
+  <p id="libinfo"></p>
+  <p><button type="button" id="libcheck">Check for bullet updates</button></p>
+  <p class="hint" id="libnote" role="status"></p>
+  <p class="hint">Bullet data from <a href="https://github.com/krzysztofgw-pl/ballistics-bullets">ballistics-bullets</a> by KGW Labs and contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, reformatted and merged. Sierra rifle bullets from <a href="https://github.com/ammolytics/projectiles">ammolytics/projectiles</a>, © 2018 ammolytics, <a href="data/LICENSE.md">MIT license</a>. Coefficients are makers’ published figures and change between catalogs.</p>
+</section>
+</div>
 </main>
+
+<div id="toast" hidden><span id="toasttext" role="status"></span><button type="button" id="undo">Undo</button></div>
+
+<dialog id="editor" aria-labelledby="etitle">
+<form id="eform" method="dialog" novalidate>
+  <div class="dhead"><h2 id="etitle">Add ammo</h2><button type="button" data-close>Cancel</button></div>
+  <fieldset class="find"><legend>Bullet</legend>
+    <p id="picked" class="picked" hidden></p>
+    <div class="row"><div><label for="q">Find a bullet</label><input id="q" type="search" placeholder="hornady 143" autocomplete="off"></div>
+    <div><label for="cal">Caliber</label><select id="cal"></select></div></div>
+    <ul id="hits" class="hits"></ul>
+    <p class="hint" id="hitnote">Not listed? Type its weight and ballistic coefficient below.</p>
+  </fieldset>
+  <div class="form">
+    <div><label for="e-wt">Bullet weight, gr</label><input id="e-wt" type="number" inputmode="decimal" step="any"></div>
+    <div><label for="e-bc">Ballistic coefficient</label><input id="e-bc" type="number" inputmode="decimal" step="any"></div>
+    <fieldset><legend>BC type</legend><div class="seg"><label><input type="radio" name="emodel" id="e-g1" value="G1" checked><span>G1</span></label><label><input type="radio" name="emodel" id="e-g7" value="G7"><span>G7</span></label></div></fieldset>
+    <div id="ownname"><label for="e-bulletName">Bullet name (optional)</label><input id="e-bulletName" type="text" maxlength="80" autocomplete="off"><p class="hint">A named bullet is added to your own list.</p></div>
+    <p class="hint wide" id="approx" hidden>Sierra gives a different G1 number for each speed range. This is the one for your velocity, so treat it as approximate.</p>
+    <div class="wide"><label for="e-mv">Muzzle velocity, fps</label><input id="e-mv" type="number" inputmode="decimal" step="any">
+      <label class="check"><input type="checkbox" id="e-measured"> I measured this with a chronograph</label></div>
+    <div class="wide"><label for="e-name">Name (optional)</label><input id="e-name" type="text" maxlength="80" autocomplete="off"></div>
+    <div><label for="e-rifle">Rifle (optional)</label><input id="e-rifle" type="text" maxlength="60" autocomplete="off"></div>
+    <div><label for="e-kind">Factory or handload</label><select id="e-kind"><option value="">Not set</option><option>Factory</option><option>Handload</option></select></div>
+    <div><label for="e-sight">Sight height, in</label><input id="e-sight" type="number" inputmode="decimal" step="any"><p class="hint">Measure your rifle.</p></div>
+    <div><label for="e-zone">Vital zone, in</label><input id="e-zone" type="number" inputmode="decimal" step="any"></div>
+    <div><label for="e-si">Sight in at, yd</label><input id="e-si" type="number" inputmode="decimal" step="any"></div>
+  </div>
+  <details id="more"><summary>More details (optional)</summary>
+    <p class="hint">These are your notes only. The app does not suggest or check load data.</p>
+    <div class="form">
+      <div><label for="e-powder">Powder</label><input id="e-powder" type="text" maxlength="60" autocomplete="off"></div>
+      <div><label for="e-charge">Charge</label><input id="e-charge" type="text" maxlength="30" autocomplete="off"></div>
+      <div><label for="e-primer">Primer</label><input id="e-primer" type="text" maxlength="60" autocomplete="off"></div>
+      <div><label for="e-brass">Brass</label><input id="e-brass" type="text" maxlength="60" autocomplete="off"></div>
+      <div><label for="e-oal">Overall length</label><input id="e-oal" type="text" maxlength="30" autocomplete="off"></div>
+      <div class="wide"><label for="e-notes">Notes</label><textarea id="e-notes" maxlength="500" rows="3"></textarea></div>
+    </div>
+  </details>
+  <p class="err" id="eerr" role="alert" hidden></p>
+  <div id="dupe" class="est" hidden><p id="dupetext"></p><div class="row"><button type="button" id="keepboth">Keep both</button><button type="button" id="replace">Replace the old one</button></div></div>
+  <p><button class="main" id="esave">Save</button></p>
+</form>
+</dialog>
+
+<dialog id="vel" aria-labelledby="vtitle">
+<form id="vform" method="dialog" novalidate>
+  <div class="dhead"><h2 id="vtitle">Update velocity</h2><button type="button" data-close>Cancel</button></div>
+  <p id="vname" class="picked"></p>
+  <label for="v-mv">New average velocity, fps</label><input id="v-mv" type="number" inputmode="decimal" step="any">
+  <label for="v-shots">Or type each shot, and the app averages them</label><textarea id="v-shots" rows="3" inputmode="decimal" placeholder="2641 2655 2638"></textarea>
+  <p class="hint" id="v-stats" role="status"></p>
+  <label class="check"><input type="checkbox" id="v-measured" checked> I measured this with a chronograph</label>
+  <p class="err" id="verr" role="alert" hidden></p>
+  <table id="compare" hidden><thead><tr><th></th><th>Now</th><th>New</th></tr></thead><tbody></tbody></table>
+  <p><button class="main" id="vsave">Save new velocity</button></p>
+  <h3>History</h3>
+  <ul id="history" class="cards"></ul>
+</form>
+</dialog>
 
 <script type="module" src="js/app.js"></script>
 </body>

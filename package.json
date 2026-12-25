@@ -1,10 +1,27 @@
 {
   "name": "maximum-point-blank-range",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8000",
     "stamp": "node tools/stamp.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "web": "node tools/web.mjs",
+    "sync": "npm run web && cap sync android",
+    "bundle": "npm run sync && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/clipboard": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/preferences": "^9.0.3",
+    "@capacitor/share": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "esbuild": "^0.28.2"
   }
 }

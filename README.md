@@ -1,31 +1,39 @@
 # Maximum point blank range
 
-A rifle ballistics app. Give it a load and it shows the best zero, how far you can hold dead on, how high to sight in, the bullet's path, and a drop table. It installs on a phone or computer and works with no signal.
+A rifle ballistics app for Android. Give it a load and it shows the best zero, how far you can hold dead on, how high to sight in, the bullet's path, and a drop table. It works with no signal.
 
-## Run it
+- **My ammo** holds your own loads. The minimum is a bullet and a muzzle velocity.
+- **Update velocity** takes an average or your chronograph shots, shows old and new side by side, and keeps history.
+- **Bullet library** ships inside the app and picks up newer copies when online.
+- **Back up and restore** moves your ammo to another phone.
+
+## Work on it
 
 ```
-npm start        # then open http://localhost:8000
+npm install
 npm test
+npm start        # the screens in a browser at http://localhost:8000
 ```
 
-There is nothing to build and there are no packages to install.
+## Build for Google Play
 
-## Put it on your phone
+Needs Node 24, JDK 21 and the Android SDK (platform 37). Raise `versionCode` in `android/app/build.gradle` for every upload.
 
-It has to be served over HTTPS. With GitHub Pages: Settings, Pages, "Deploy from a branch", choose the branch and the `/ (root)` folder. Open the address it gives you, then:
+```
+export KEYSTORE_PROPERTIES=/path/to/keystore.properties
+npm run bundle   # android/app/build/outputs/bundle/release/app-release.aab
+```
 
-- iPhone: in Safari, Share, Add to Home Screen.
-- Android: in Chrome, menu, Install app.
+`keystore.properties` has `storeFile` (relative to itself), `storePassword`, `keyAlias` and `keyPassword`. Never commit it or the key.
 
 ## Where things are
 
 - `js/ballistics.js`: drag tables, solver, point blank range and zero. Copied unchanged from the original page.
-- `js/presets.js`: starting loads. Speeds and sight heights are estimates; every field can be edited in the app.
-- `js/loads.js`: allowed range for each field, and restoring from a backup.
-- `js/app.js`: the screen.
-- `sw.js`: offline copy. After changing any app file, run `npm run stamp` so installed copies update.
-
-Saved loads live on the device. "Back up loads" and "Restore loads" move them between devices.
+- `js/presets.js`: starting loads. Speeds and sight heights are estimates.
+- `js/loads.js`: saved ammo, velocity history, backup rules.
+- `js/bullets.js` and `data/bullets.json`: the bullet library. Rebuild the file with `tools/build-bullets.mjs`; its licenses are in `data/LICENSE.md`.
+- `js/app.js`: the screens.
+- `native/bridge.js`: the only code that talks to Android.
+- `sw.js`: offline copy for the browser version. After changing any app file, run `npm run stamp`.
 
 The Barlow fonts are under the SIL Open Font License (`fonts/LICENSE`).
