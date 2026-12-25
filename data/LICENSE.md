@@ -7,7 +7,6 @@
   Changes made here: kept maker, name, diameter, weight and ballistic coefficients, and merged into one list.
   That project's own data comes in part from ammolytics/projectiles (MIT, notice below).
 - ammolytics/projectiles, https://github.com/ammolytics/projectiles, MIT. Used for Sierra rifle bullets (marked `extra`).
-- Two Hornady ELD-X bullets taken from the app's starting loads (also marked `extra`).
 
 ## ammolytics/projectiles license
 

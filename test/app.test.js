@@ -2,22 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {air, fly, mpbr, zeroAt} from '../js/ballistics.js';
-import {P} from '../js/presets.js';
 import {merge, setVelocity, useVelocity, shotStats, parseShots} from '../js/loads.js';
 import {good, combine, coefficient, search} from '../js/bullets.js';
 import {stamps} from '../tools/stamp.mjs';
 
-test('every preset gives the numbers the original page gave',()=>{
-  const want=JSON.parse(readFileSync(new URL('original-page.json',import.meta.url)));
+test('the math gives the numbers the original page’s code gave',()=>{
+  const want=JSON.parse(readFileSync(new URL('reference.json',import.meta.url)));
   const close=(a,b,what)=>assert.ok(a===b||Math.abs(a-b)<1e-6,`${what}: ${a} vs ${b}`);
-  assert.equal(P.length,want.length);
-  P.forEach((L,i)=>{
-    const w=want[i],r=mpbr(L),f=fly(L,r.angle,500);
-    assert.equal(L.name,w.name);
-    for(const k of ['angle','near','far','max','peakAt','enter'])close(r[k],w[k],`${L.name} ${k}`);
-    [100,200,300,400,500].forEach((y,j)=>close(f.h[y],w.drop[j],`${L.name} drop at ${y}`));
-    [100,300,500].forEach((y,j)=>close(f.v[y],w.speed[j],`${L.name} speed at ${y}`));
-  });
+  for(const w of want){
+    const L=w.load,r=mpbr(L),f=fly(L,r.angle,500),name=`${L.model} ${L.bc} at ${L.mv}`;
+    for(const k of ['angle','near','far','max','peakAt','enter'])close(r[k],w[k],`${name} ${k}`);
+    [100,200,300,400,500].forEach((y,j)=>close(f.h[y],w.drop[j],`${name} drop at ${y}`));
+    [100,300,500].forEach((y,j)=>close(f.v[y],w.speed[j],`${name} speed at ${y}`));
+  }
 });
 
 test('matches the published 200 yard zero tables at 300 yards',()=>{
@@ -33,24 +30,24 @@ test('matches the published 200 yard zero tables at 300 yards',()=>{
 });
 
 test('restoring a backup adds ammo and never overwrites any',()=>{
-  const l={id:'a',name:'Deer rifle',model:'G7',bc:.314,mv:2650,wt:143,zone:6,sight:1.5,si:100};
+  const l={id:'a',name:'Deer rifle',model:'G7',bc:.28,mv:2800,wt:150,zone:6,sight:1.5,si:100};
   assert.deepEqual(merge([l],[l]),{add:[],same:1,bad:0});
-  const other=merge([l],[{...l,mv:2701}]);
+  const other=merge([l],[{...l,mv:2851}]);
   assert.equal(other.add[0].name,'Deer rifle (2)');
-  assert.equal(other.add[0].mv,2701);
-  assert.equal(merge([l,...other.add],[{...l,mv:2701}]).same,1);
-  assert.equal(merge([],[null,{},{...l,mv:'2650'},{...l,bc:9}]).bad,4);
+  assert.equal(other.add[0].mv,2851);
+  assert.equal(merge([l,...other.add],[{...l,mv:2851}]).same,1);
+  assert.equal(merge([],[null,{},{...l,mv:'2800'},{...l,bc:9}]).bad,4);
 });
 
 test('a new velocity keeps the old one, and you can switch back',()=>{
   const l={id:'a',name:'x',mv:2650,src:'estimated',date:'2026-12-01',history:[]};
-  const next=setVelocity(l,{mv:2701,src:'measured',date:'2026-12-24',shots:[2695,2707]});
-  assert.equal(next.mv,2701);
+  const next=setVelocity(l,{mv:2851,src:'measured',date:'2026-12-24',shots:[2695,2707]});
+  assert.equal(next.mv,2851);
   assert.deepEqual(next.history,[{mv:2650,src:'estimated',date:'2026-12-01'}]);
   const back=useVelocity(next,0);
   assert.equal(back.mv,2650);
   assert.equal(back.shots,undefined);
-  assert.deepEqual(back.history,[{mv:2701,src:'measured',date:'2026-12-24',shots:[2695,2707]}]);
+  assert.deepEqual(back.history,[{mv:2851,src:'measured',date:'2026-12-24',shots:[2695,2707]}]);
 });
 
 test('chronograph shots give average, spread and standard deviation',()=>{

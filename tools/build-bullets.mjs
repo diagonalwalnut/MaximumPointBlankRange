@@ -50,11 +50,6 @@ for (const r of csv(readFileSync(join(sierra, 'data/sierra.csv'), 'utf8'))) {
   });
 }
 
-// Two starting loads use bullets neither list has. Numbers are the ones in js/presets.js.
-for (const [id, diameter_in, weight_gr, g7] of [['hornady-eld-x-243-90', 0.243, 90, 0.206], ['hornady-eld-x-224-80', 0.224, 80, 0.244]]) {
-  if (!bullets.some(b => b.id === id)) bullets.push({maker: 'Hornady', id, name: 'ELD-X', diameter_in, weight_gr, bc: {g7}, extra: true});
-}
-
 bullets.sort((a, b) => a.diameter_in - b.diameter_in || a.maker.localeCompare(b.maker) || a.weight_gr - b.weight_gr || a.name.localeCompare(b.name));
 const version = Number(git(main, '--format=%ct'));
 writeFileSync(new URL('../data/bullets.json', import.meta.url), JSON.stringify({

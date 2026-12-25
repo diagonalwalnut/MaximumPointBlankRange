@@ -63,7 +63,9 @@ a{color:var(--link)}
 .tabs{display:flex;gap:8px;margin-top:12px}
 .tabs button{flex:1;max-width:200px;border-color:var(--on);color:var(--on)}
 .tabs button[aria-current=page]{background:var(--on);color:#fff}
-#top.plain .pick,#top.plain .hero{display:none}
+#top.plain .pick,#top.plain .hero,#top.plain .empty{display:none}
+.empty{display:none;margin-top:20px}#top.none .empty{display:block}#top.none .pick,#top.none .hero,#calc.none .two:not(#facts){display:none}
+.empty button{border-color:var(--on);background:var(--on);color:#fff}
 #calc .two{margin:0}
 .day{border-top:1px solid var(--line);padding-top:10px}
 #dirty{margin-top:14px}#dirty p{margin-bottom:8px}

@@ -30,7 +30,6 @@ npm run bundle   # android/app/build/outputs/bundle/release/app-release.aab
 ## Where things are
 
 - `js/ballistics.js`: drag tables, solver, point blank range and zero. Copied unchanged from the original page.
-- `js/presets.js`: starting loads. Speeds and sight heights are estimates.
 - `js/loads.js`: saved ammo, velocity history, backup rules.
 - `js/bullets.js` and `data/bullets.json`: the bullet library. Rebuild the file with `tools/build-bullets.mjs`; its licenses are in `data/LICENSE.md`.
 - `js/app.js`: the screens.

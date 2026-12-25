@@ -18,7 +18,12 @@
 <header id="top" class="band">
   <h1>Maximum point blank range</h1>
   <nav class="tabs" aria-label="Screens"><button type="button" id="tab-calc" aria-current="page">Calculator</button><button type="button" id="tab-ammo">My ammo</button><button type="button" id="tab-learn">Learn</button></nav>
-  <div class="pick" id="pick"><label for="load">Load</label><select id="load"></select></div>
+  <div class="empty">
+    <p class="lead">Add your ammo to see its range.</p>
+    <p>Pick a bullet and enter its muzzle velocity. The app works out the rest.</p>
+    <button type="button" id="first">Add ammo</button>
+  </div>
+  <div class="pick" id="pick"><label for="load">Ammo</label><select id="load"></select></div>
   <div class="hero" id="hero">
     <div>
       <p class="lead" id="lead">Hold dead on out to</p>
@@ -37,7 +42,7 @@
 <section class="band two">
   <div>
     <h2>This load</h2>
-    <p class="est" id="est"></p>
+    <p class="est" id="est">This velocity is an estimate. When you have chronograph numbers, tap Update velocity.</p>
     <form class="form" id="form" novalidate>
       <div><label for="mv">Muzzle velocity, fps</label><input id="mv" type="number" inputmode="decimal" step="any"></div>
       <div><label for="wt">Bullet weight, gr</label><input id="wt" type="number" inputmode="decimal" step="any"></div>
@@ -46,7 +51,7 @@
       <div class="wide"><label for="zone">Vital zone, inches across</label>
         <div class="seg" id="zones" style="margin-bottom:8px"></div>
         <input id="zone" type="number" inputmode="decimal" step="any"></div>
-      <div><label for="sight">Sight height, in</label><input id="sight" type="number" inputmode="decimal" step="any"><p class="hint">Center of the bore to center of the scope.<span id="sightest" hidden> This one is an estimate, so measure yours.</span></p></div>
+      <div><label for="sight">Sight height, in</label><input id="sight" type="number" inputmode="decimal" step="any"><p class="hint">Center of the bore to center of the scope.</p></div>
       <div><label for="si">Sight in at, yd</label><input id="si" type="number" inputmode="decimal" step="any"><p class="hint">Where your target will be.</p></div>
       <p class="err wide" id="err" role="alert" hidden></p>
       <fieldset class="wide day"><legend>Today’s conditions</legend>
@@ -117,11 +122,11 @@
 <div id="learn" hidden>
 <section class="band">
   <h2>The physics</h2>
-  <p>Short reads on ballistics. The example figures come from this app’s own math, at 750 feet and 50°F unless stated.</p>
+  <p>Short reads on ballistics. The example figures come from this app’s own math, at sea level and 59°F unless stated.</p>
   <details class="article"><summary>Two forces shape the path</summary>
     <p>A projectile in flight is being acted on by two forces that matter most here. <b>Gravity</b> pulls it straight down. <b>Drag</b>, the push of the air, acts against its direction of travel and slows it.</p>
     <p>Gravity does not care how fast something moves sideways. From the moment it leaves the barrel, the projectile falls away from the line the barrel was pointing along, by about half of g × t², where g is 32.2 feet per second each second and t is the time in flight.</p>
-    <p>So time is what counts. A faster projectile reaches a given distance sooner and has less time to fall. In this app’s 6.5 mm, 143 grain example at 2,650 fps, it takes about 0.12 seconds to travel 100 yards and about 0.65 seconds to travel 500.</p>
+    <p>So time is what counts. A faster projectile reaches a given distance sooner and has less time to fall. For the example used here, a 7 mm, 150 grain bullet with a G7 number of 0.280 at 2,800 fps, it takes about 0.11 seconds to travel 100 yards and about 0.63 seconds to travel 500.</p>
     <p>Nothing ever climbs above the barrel’s line. The path rises to meet your aim only because the barrel is tilted slightly upward.</p>
   </details>
   <details class="article"><summary>Drag and ballistic coefficient</summary>
@@ -134,7 +139,7 @@
     <p>No simple formula gives the path once drag is included, because drag depends on speed and speed keeps changing. The app works it out one yard at a time.</p>
     <p>At each step it finds the speed, looks up the drag at that Mach number on the G1 or G7 curve, and updates the velocity, height and time. The stepping method is called fourth-order Runge-Kutta.</p>
     <p>It treats the projectile as a single point. It leaves out wind, spin drift, the Earth’s rotation and steep uphill or downhill angles.</p>
-    <p>Drag makes a real difference. In the same example, with no air the projectile would fall about 62 inches below the barrel’s line by 500 yards. With air it falls about 83.</p>
+    <p>Drag makes a real difference. In the same example, with no air the projectile would fall about 55 inches below the barrel’s line by 500 yards. With air it falls about 69.</p>
   </details>
   <details class="article"><summary>What maximum point blank range means</summary>
     <p>Choose a target zone, a circle of some size. Maximum point blank range is the farthest distance out to which you can aim at the center of that circle, with no correction, and stay inside it.</p>
@@ -144,13 +149,13 @@
     <p>Tilting the barrel up a little raises the whole curve. Too little tilt wastes the upper half of the circle, and the path drops out of the bottom early. Too much sends it over the top in the middle.</p>
     <p>The best angle makes the highest point of the path <b>just touch the top of the zone</b>. The range ends where the path leaves through the bottom. The app finds that angle by trying one, checking the peak, and halving the error again and again.</p>
     <p>The second place the path crosses the line of sight is the <b>zero</b>. Sight in so that the height at your practice distance matches the app’s figure, and you have set that angle.</p>
-    <p>In the example, a 6 inch zone gives about 270 yards with a zero near 229. The curve may be up to 3 inches high or 3 inches low.</p>
+    <p>In the example, a 6 inch zone gives about 282 yards with a zero near 240. The curve may be up to 3 inches high or 3 inches low.</p>
   </details>
   <details class="article"><summary>What changes the range</summary>
-    <p><b>Zone size.</b> A 4, 6 or 8 inch zone gives about 231, 270 or 303 yards in the example. Twice the zone is much less than twice the range, because the fall speeds up with time.</p>
-    <p><b>Muzzle velocity.</b> Around 2,650 fps, 100 fps changes the range by about 5 yards.</p>
+    <p><b>Zone size.</b> A 4, 6 or 8 inch zone gives about 241, 282 or 316 yards in the example. Twice the zone is much less than twice the range, because the fall speeds up with time.</p>
+    <p><b>Muzzle velocity.</b> Around 2,800 fps, 100 fps changes the range by about 10 yards.</p>
     <p><b>Ballistic coefficient.</b> It matters more the farther you go. Over point blank distances the effect is modest.</p>
-    <p><b>Air.</b> Thin air at altitude and warm air both mean less drag. From sea level to 8,000 feet the example gains about 5 yards, and much more in speed at long distance.</p>
+    <p><b>Air.</b> Thin air at altitude and warm air both mean less drag. From sea level to 8,000 feet the example gains about 6 yards, and much more in speed at long distance.</p>
   </details>
   <details class="article"><summary>From numbers to the real world</summary>
     <p>A calculation is only as good as what goes into it. Measure muzzle velocity with a chronograph and the height of your sight above the bore with a ruler.</p>

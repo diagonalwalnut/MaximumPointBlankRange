@@ -1,5 +1,4 @@
 import {air, fly, at, mpbr, zeroAt} from './ballistics.js';
-import {P} from './presets.js';
 import {LIM, N, DAY, AMMO, TEXT, ok, clean, newId, today, setVelocity, useVelocity, shotStats, parseShots, taken, freeName, merge} from './loads.js';
 import {UPDATE_URL, calName, good, combine, coefficient, label, search} from './bullets.js';
 import {store, native} from './store.js';
@@ -12,38 +11,33 @@ const button=(text,onclick,props)=>el('button',{type:'button',textContent:text,o
 const Z=[[4,'Coyote, 4 in'],[6,'Deer, 6 in'],[8,'Deer, 8 in']];
 $('zones').append(...Z.map(([v,t])=>button(t,null,{value:v})));
 
-let mine=[],own=[],sel='p0',shot=null,shipped={version:0,bullets:[]},library=shipped;
+let mine=[],own=[],sel=null,shot=null,shipped={version:0,bullets:[]},library=shipped;
 
 const saved=id=>mine.find(l=>l.id===id);
-const find=id=>saved(id)||P.find(l=>l.id===id);
 const num=id=>$(id).value.trim()===''?NaN:Number($(id).value);
 const read=()=>({model:$('g7').checked?'G7':'G1',...Object.fromEntries(N.map(k=>[k,num(k)]))});
 function put(l){for(const k of AMMO)$(k).value=l[k]??'';$(l.model==='G7'?'g7':'g1').checked=true}
 const rangeError=k=>{const[a,b,t]=LIM[k];return `${t} should be between ${nf(a,a%1?2:0)} and ${nf(b,b%1?1:0)}.`};
 const byName=()=>mine.slice().sort((a,b)=>a.name.localeCompare(b.name));
+// The calculator needs saved ammo. With none it asks for some instead of showing numbers.
 function menu(){
-  const o=l=>new Option(l.name,l.id),s=$('load');s.replaceChildren();
-  if(mine.length)s.append(el('optgroup',{label:'My ammo'},...byName().map(o)));
-  s.append(el('optgroup',{label:'Starting points, speeds estimated'},...P.map(o)));
-  if(!find(sel))sel='p0';s.value=sel;
+  const s=$('load');s.replaceChildren(...byName().map(l=>new Option(l.name,l.id)));
+  if(!saved(sel)){sel=byName()[0]?.id??null;if(sel)put(saved(sel))}
+  if(sel)s.value=sel;else{shot=null;$('bar').hidden=true}
+  $('calc').classList.toggle('none',!sel);$('top').classList.toggle('none',!sel);
 }
 
 function calc(){
+  if(!saved(sel))return;
   const L=read(),bad=N.filter(k=>!(L[k]>=LIM[k][0]&&L[k]<=LIM[k][1]));
   N.forEach(k=>$(k).setAttribute('aria-invalid',bad.includes(k)));
   $('err').hidden=!bad.length;
   if(bad.length)$('err').textContent=rangeError(bad[0]);
   $('bchint').textContent=L.model==='G7'&&L.bc>.45?'That is high for a G7 number. Is it G1?':L.model==='G1'&&L.bc>.8?'That is very high for a G1 number.':'Match the number to its type.';
   document.querySelectorAll('#zones button').forEach(b=>b.setAttribute('aria-pressed',+b.value===L.zone));
-  const p=P.find(l=>l.id===sel),mineNow=saved(sel),est=p&&L.mv===p.mv;
-  $('est').hidden=!(est||mineNow?.src==='estimated');
-  if(est)$('est').textContent=`${nf(p.mv)} fps is an estimate. Type in what your chronograph shows. ${p.why}`;
-  else if(mineNow)$('est').textContent='This velocity is an estimate. When you have chronograph numbers, tap Update velocity.';
-  $('sightest').hidden=!(p&&L.sight===p.sight);
-  $('velocity').hidden=$('edit').hidden=!mineNow;
-  $('saveas').textContent=mineNow?'Save as new':'Save to My ammo';
-  $('saveas').classList.toggle('main',!mineNow);
-  $('dirty').hidden=!(mineNow&&(mineNow.model!==L.model||AMMO.some(k=>mineNow[k]!==L[k])));
+  const mineNow=saved(sel);
+  $('est').hidden=mineNow.src!=='estimated';
+  $('dirty').hidden=!(mineNow.model!==L.model||AMMO.some(k=>mineNow[k]!==L[k]));
   if(bad.length){shot=null;$('lead').textContent='Fix the marked box to see';$('big').textContent='–';$('fig').replaceChildren();$('tb').replaceChildren();$('chart').replaceChildren();$('bar').textContent='Fix the marked box';return}
   const r=mpbr(L),end=Math.max(500,Math.ceil(r.max*1.25),Math.ceil(L.si)+1),full=fly(L,r.angle,end);
   shot={L,r,full,max:Math.floor(r.max)};
@@ -99,11 +93,11 @@ function hover(ev){
 }
 $('chart').addEventListener('pointermove',hover);$('chart').addEventListener('pointerdown',hover);
 new ResizeObserver(draw).observe($('chart'));
-new IntersectionObserver(([e])=>{$('bar').hidden=$('calc').hidden||e.isIntersecting||e.boundingClientRect.top>0}).observe($('big'));
+new IntersectionObserver(([e])=>{$('bar').hidden=!sel||$('calc').hidden||e.isIntersecting||e.boundingClientRect.top>0}).observe($('big'));
 
 // What was on screen, so the app reopens where you left it.
 const keep=()=>store.set('mpbr.last',{sel,model:read().model,vals:Object.fromEntries(N.map(k=>[k,$(k).value]))});
-function choose(id){sel=id;put(find(id)||P[0]);$('note').textContent='';menu();calc();keep()}
+function choose(id){sel=id;put(saved(id));$('note').textContent='';menu();calc();keep()}
 $('load').addEventListener('change',e=>choose(e.target.value));
 $('form').addEventListener('input',()=>{calc();keep()});
 $('form').addEventListener('submit',e=>e.preventDefault());
@@ -144,7 +138,7 @@ $('undo').onclick=()=>{
   commit(`${back.name} is back.`);
 };
 function remove(l){
-  mine=mine.filter(m=>m.id!==l.id);if(sel===l.id)choose('p0');
+  mine=mine.filter(m=>m.id!==l.id);
   commit('');toast(`Deleted ${l.name}.`,l);
 }
 
@@ -167,10 +161,10 @@ function list(){
     el('span',{textContent:`${nf(l.mv)} fps, ${how(l)}`}),
     el('span',{textContent:[`${l.wt} gr, ${l.model} ${l.bc}`,l.rifle,l.kind].filter(Boolean).join(' · ')})
   ));
-  if(!mine.length)$('list').append(el('li',{textContent:'Nothing saved yet. Add ammo here, or pick a starting point on the Calculator and save it.'}));
+  if(!mine.length)$('list').append(el('li',{textContent:'Nothing saved yet. Add ammo to get started.'}));
   $('backupdue').hidden=!mine.length||backedUp===signature();
 }
-$('add').onclick=()=>openEditor({});
+$('add').onclick=$('first').onclick=()=>openEditor({});
 
 /* Add and edit */
 const DEFAULTS={zone:6,sight:1.5,si:100};
@@ -278,8 +272,8 @@ $('replace').onclick=()=>save('replace');
 
 /* Buttons on the Calculator */
 $('saveas').onclick=()=>{
-  const now=read(),from=saved(sel),p=P.find(l=>l.id===sel);
-  openEditor({...(from??{}),...now,name:'',history:[],src:from?.src??'estimated',bulletName:from?.bulletName??p?.name});
+  const from=saved(sel);
+  openEditor({...from,...read(),name:'',autoName:false,history:[],shots:undefined});
 };
 $('edit').onclick=()=>openEditor(saved(sel),sel);
 $('velocity').onclick=()=>openVelocity(sel);
@@ -332,7 +326,7 @@ function preview(){
   $('compare').hidden=!fine;
   if(!fine)return null;
   const day={alt:num('alt'),temp:num('temp')};
-  if(DAY.some(k=>!(day[k]>=LIM[k][0]&&day[k]<=LIM[k][1]))){day.alt=750;day.temp=50}
+  if(DAY.some(k=>!(day[k]>=LIM[k][0]&&day[k]<=LIM[k][1]))){day.alt=0;day.temp=59}
   const next=withVelocity(l,{mv:t.mv,shots:t.shots,src:$('v-measured').checked?'measured':'estimated',date:today()});
   const cols=[l,next].map(x=>{const L={...x,...day},r=mpbr(L),h=at(fly(L,r.angle,Math.ceil(x.si)+1).h,x.si);return[nf(x.mv),`${nf(r.far)} yd`,`${nf(Math.floor(r.max))} yd`,Math.abs(h)<.05?'dead on':`${nf(Math.abs(h),1)} in ${h>0?'high':'low'}`]});
   $('compare').tBodies[0].innerHTML=['Velocity, fps','Best zero','Hold dead on to',`Height at ${nf(l.si)} yd`].map((t,i)=>`<tr><td>${t}</td><td>${cols[0][i]}</td><td>${cols[1][i]}</td></tr>`).join('');
@@ -353,7 +347,7 @@ $('vform').addEventListener('submit',e=>{
 
 /* Range card */
 $('copy').addEventListener('click',async()=>{
-  if(!shot)return;const{L,r}=shot,nm=find(sel).name;
+  if(!shot)return;const{L,r}=shot,nm=saved(sel).name;
   const txt=[nm,`${L.wt} gr at ${L.mv} fps, ${L.model} ${L.bc}, sight ${L.sight} in, ${L.alt} ft, ${L.temp}°F`,`Hold dead on to ${shot.max} yd on a ${L.zone} in zone`,`Zero ${Math.round(r.far)} yd, ${shot.hi(shot.hs)} at ${L.si} yd`,'','Yards  Path in  MOA  fps  ft-lb',...rows().map(c=>c.slice(0,5).join('  '))].join('\n');
   try{
     await (native()?native().copy(txt):navigator.clipboard.writeText(txt));
@@ -418,9 +412,13 @@ async function start(){
   own=(await store.get('mpbr.bullets',[])).filter(goodOwn);
   backedUp=await store.get('mpbr.backup',null);
   const last=await store.get('mpbr.last',null);
-  $('alt').value=750;$('temp').value=50;
-  sel=last&&find(last.sel)?last.sel:'p0';put(find(sel));
-  if(last?.vals){for(const k of N)if(last.vals[k]!=null)$(k).value=last.vals[k];$(last.model==='G7'?'g7':'g1').checked=true}
+  $('alt').value=0;$('temp').value=59;
+  // Today's conditions come back either way. The rest only for ammo that is still saved.
+  for(const k of DAY)if(last?.vals?.[k]!=null)$(k).value=last.vals[k];
+  if(saved(last?.sel)){
+    sel=last.sel;put(saved(sel));
+    if(last.vals){for(const k of AMMO)if(last.vals[k]!=null)$(k).value=last.vals[k];$(last.model==='G7'?'g7':'g1').checked=true}
+  }
   menu();calc();
   native()?.onBack(()=>{
     const open=document.querySelector('dialog[open]');
