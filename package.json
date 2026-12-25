@@ -1,0 +1,10 @@
+{
+  "name": "maximum-point-blank-range",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "stamp": "node tools/stamp.mjs",
+    "test": "node --test"
+  }
+}

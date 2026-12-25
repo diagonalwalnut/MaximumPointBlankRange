@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Point blank range calculator</title>
+<meta name="description" content="Maximum point blank range, best zero, trajectory and drop table for a rifle load. Works offline.">
+<meta name="theme-color" content="#ff6b1a" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#ea6419" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Point Blank">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="bar" hidden></div>
+<header id="top" class="band">
+  <h1>Maximum point blank range</h1>
+  <div class="pick"><label for="load">Load</label><select id="load"></select></div>
+  <div class="hero">
+    <div>
+      <p class="lead" id="lead">Hold dead on out to</p>
+      <div class="big" id="big">&nbsp;</div>
+      <dl class="fig" id="fig"></dl>
+    </div>
+    <div>
+      <svg id="chart" role="img" aria-label="Bullet path against the vital zone"></svg>
+      <p id="read">Touch the chart to read any distance.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band two">
+  <div>
+    <h2>Your load</h2>
+    <p class="est" id="est"></p>
+    <form class="form" id="form" novalidate>
+      <div><label for="mv">Muzzle velocity, fps</label><input id="mv" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="wt">Bullet weight, gr</label><input id="wt" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="bc">Ballistic coefficient</label><input id="bc" type="number" inputmode="decimal" step="any"><p class="hint" id="bchint"></p></div>
+      <fieldset><legend>BC type</legend><div class="seg"><label><input type="radio" name="model" id="g1" value="G1"><span>G1</span></label><label><input type="radio" name="model" id="g7" value="G7"><span>G7</span></label></div></fieldset>
+      <div class="wide"><label for="zone">Vital zone, inches across</label>
+        <div class="seg" id="zones" style="margin-bottom:8px"></div>
+        <input id="zone" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="sight">Sight height, in</label><input id="sight" type="number" inputmode="decimal" step="any"><p class="hint">Center of the bore to center of the scope.<span id="sightest" hidden> This one is an estimate, so measure yours.</span></p></div>
+      <div><label for="si">Sight in at, yd</label><input id="si" type="number" inputmode="decimal" step="any"><p class="hint">Where your target will be.</p></div>
+      <div><label for="alt">Altitude, ft</label><input id="alt" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="temp">Temperature, °F</label><input id="temp" type="number" inputmode="text" step="any"></div>
+      <p class="err wide" id="err" role="alert" hidden></p>
+      <div class="wide row">
+        <div><label for="name">Name this load</label><input id="name" type="text" maxlength="60" autocomplete="off"></div>
+        <button class="main" id="save">Save load</button>
+        <button type="button" id="del" hidden>Delete</button>
+        <button type="button" id="undo" hidden>Undo delete</button>
+      </div>
+      <p class="hint wide" id="note" role="status"></p>
+    </form>
+    <div class="row" style="margin-top:14px">
+      <button type="button" id="backup">Back up loads</button>
+      <button type="button" id="restore">Restore loads</button>
+      <input id="file" type="file" accept=".json,application/json" aria-label="Backup file" hidden>
+    </div>
+    <p class="hint">Use a backup file to move saved loads to another device.</p>
+  </div>
+  <div>
+    <h2>Drop table</h2>
+    <p class="hint" style="margin-bottom:8px">With the zero above. Path is inches above (+) or below (−) where you aim. MOA is how far to come up; a minus means down.</p>
+    <table><thead><tr><th>Yards</th><th>Path, in</th><th>MOA</th><th>Speed, fps</th><th>Energy, ft-lb</th></tr></thead><tbody id="tb"></tbody></table>
+    <p style="margin-top:14px"><button type="button" id="copy">Copy range card</button></p>
+    <p class="hint" id="copied" role="status"></p>
+  </div>
+</section>
+
+<section id="facts" class="band two">
+  <div>
+    <h2>What the numbers assume</h2>
+    <ul>
+      <li>The vital zone is a diameter. With 6 inches, the bullet may rise 3 inches above your aim and fall 3 inches below it.</li>
+      <li>You aim at the center of the zone, and the shot lands exactly where you aim. Real groups use up some of that room: a 1.5 MOA rifle spreads about 4 inches at 270 yards. Pick a smaller zone to leave space for that.</li>
+      <li>The shot is close to level, and there is no wind. Wind doesn't change the range shown here, but it does push the bullet sideways.</li>
+      <li>Air pressure is the standard value for the altitude you enter, and the air is dry.</li>
+      <li>Being able to hold dead on doesn't mean the bullet will still expand. Compare the speed at that distance with the bullet maker's minimum.</li>
+      <li>Before you hunt with it, shoot your load at the zero distance and near the far end.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Checked against published tables</h2>
+    <p>The same math, run on loads whose makers publish a drop table with a 200-yard zero. I ran it at sea level and 59°F.</p>
+    <table id="ck"><thead><tr><th>Load</th><th>Published, 300 yd</th><th>This app</th><th>Published, 500 yd</th><th>This app</th></tr></thead><tbody id="ckb"></tbody></table>
+    <p style="margin-top:14px">Chuck Hawks' rifle trajectory table lists point blank ranges for a 3 inch rise and fall. On its 14 loads marked that way that I compared, from .243 to .30-30, this math came within 2 yards of every one.</p>
+  </div>
+</section>
+</main>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
