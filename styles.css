@@ -8,7 +8,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(18px,3vw,40px) max(16px,calc((100vw - 1160px)/2),env(safe-area-inset-right)) clamp(18px,3vw,40px) max(16px,calc((100vw - 1160px)/2),env(safe-area-inset-left))}
 #top{padding-top:calc(clamp(18px,3vw,40px) + env(safe-area-inset-top))}
-#facts{padding-bottom:calc(clamp(18px,3vw,40px) + env(safe-area-inset-bottom))}
+footer{padding-bottom:calc(clamp(18px,3vw,40px) + env(safe-area-inset-bottom))}
+footer a{display:inline-block;padding:12px 0}
 h1,h2,.big,.fig dd,#bar b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
 h1{font-size:26px}h2{font-size:32px;margin-bottom:12px}
 p{margin:0 0 12px;max-width:66ch}
