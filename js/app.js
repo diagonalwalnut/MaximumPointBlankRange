@@ -372,7 +372,7 @@ function byKind(){
 }
 // Typing the cartridge narrows the search to its caliber.
 function byCartridge(){
-  const d=diameter($('e-chambering').value);if(d&&[...$('cal').options].some(o=>Number(o.value)===d))$('cal').value=d;
+  const d=diameter($('e-chambering').value);if(d)$('cal').value=[...$('cal').options].find(o=>Number(o.value)===d)?.value??'';
 }
 $('e-kind').addEventListener('change',byKind);
 $('e-chambering').addEventListener('input',()=>{byCartridge();hits()});
@@ -391,11 +391,11 @@ function picked(){
 function pick(b){
   bullet=b.mine||b.fac?null:b;mineB=b.mine?own.find(o=>o.id===b.id):null;boxed=null;autoBc=!!bullet;$('approx').hidden=$('boxnote').hidden=true;$('e-bulletName').value='';
   if(b.fac){
-    const f=b.fac;boxed={mv:f.mv,box:`${f.barrel} in test barrel`,name:f.name};
+    const f=b.fac;boxed={mv:f.mv,...f.barrel&&{box:`${f.barrel} in test barrel`},name:f.name};
     $('e-wt').value=f.wt;$('e-bc').value=f.bc;$('e-mv').value=f.mv;$(f.model==='G7'?'e-g7':'e-g1').checked=true;
     $('e-measured').checked=false;$('e-kind').value='Factory';$('e-product').value=f.name;$('e-chambering').value=f.cartridge;byKind();byCartridge();
     $('boxnote').hidden=false;
-    $('boxnote').textContent=`${nf(f.mv)} fps is the box speed, from a ${f.barrel} inch test barrel. A shorter barrel is usually slower.${f.by?` Measured by others: ${f.by.map(([i,v])=>`${nf(v)} fps from ${i} in`).join(', ')}.`:''}`;
+    $('boxnote').textContent=`${nf(f.mv)} fps is the box speed${f.barrel?`, from a ${f.barrel} inch test barrel`:'. The maker’s page doesn’t say which test barrel'}. A shorter barrel is usually slower.`;
   }else{
     if(!draft.product&&$('e-kind').value==='Factory')$('e-product').value='';
     $('e-wt').value=b.weight_gr;

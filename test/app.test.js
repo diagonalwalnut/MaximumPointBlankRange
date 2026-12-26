@@ -145,7 +145,7 @@ test('weather: units, gaps, old reports, rounding and outside the US',async()=>{
 const factory=JSON.parse(readFileSync(new URL('../data/factory.json',import.meta.url)));
 test('every factory load is complete and says where it was checked',()=>{
   assert.equal(new Set(factory.loads.map(l=>l.id)).size,factory.loads.length);
-  for(const l of factory.loads)assert.ok(l.name&&l.cartridge&&l.dia&&['G1','G7'].includes(l.model)&&l.bc>0&&l.wt>0&&l.mv>500&&l.barrel>0&&l.page?.startsWith('https://'),l.id);
+  for(const l of factory.loads)assert.ok(l.name&&l.cartridge&&l.dia&&['G1','G7'].includes(l.model)&&l.bc>0&&l.wt>0&&l.mv>500&&l.page?.startsWith('https://'),l.id);
 });
 
 test('a new velocity keeps the old one, and you can switch back',()=>{

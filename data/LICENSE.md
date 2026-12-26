@@ -12,7 +12,8 @@
 
 `factory.json` is shared under CC BY-SA 4.0, same as above. It comes from Ammo Wiki contributors,
 https://github.com/dukechain2333/ammo-wiki, CC BY-SA 4.0. Changes made here: kept only rifle loads whose
-speed was confirmed on the maker's page, and only the fields the app shows.
+speed was confirmed on the maker's page, with a ballistic coefficient the page prints or that reproduces its
+downrange speeds within 1%. Where the page differed, its figure is used. Kept only the fields the app shows.
 
 ## ammolytics/projectiles license
 
