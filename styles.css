@@ -108,3 +108,12 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:p
 details.article+details.article{margin-top:0}
 #powder .hint{margin-top:2px}
 ul.links{list-style:none;padding:0}ul.links li{margin:0}ul.links a{display:inline-block;padding:12px 0}
+/* Map */
+.tabs{gap:4px}.tabs button{padding:0 5px;font-size:15px}
+#mapbox{height:60vh;min-height:320px;border:1.5px solid var(--line);border-radius:8px;margin:8px 0;isolation:isolate;font:inherit}
+#mfind.row>div{flex:1 1 180px}
+os-location-button{display:block;flex:1 1 220px;height:48px;border-radius:6px;background-color:#17130f;color:#ffffff}
+os-location-button[hidden]{display:none}
+.pin span{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgb(0 0 0/.5);font:700 12px Barlow,system-ui,sans-serif;color:#fff;background:#17130f}
+.pin.target span{background:#c2410c}
+.leaflet-container button,.leaflet-bar a{color:#17130f}

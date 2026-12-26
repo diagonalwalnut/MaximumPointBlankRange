@@ -8,6 +8,7 @@ A rifle ballistics app for Android. Give it a load and it shows the best zero, h
 - **Conditions** covers altitude, temperature, pressure, humidity, wind and slope. **Get weather** fills them from the US National Weather Service.
 - **Zero** can be the best one the app works out, or your own. **Dial for a distance** gives MOA or MIL and clicks.
 - **Factory loads** fill in the bullet and box speed. **My rifles** remembers sight height and sight-in distance.
+- **Map** marks your spot and the target on USGS maps (US), and gives distance, slope, wind and scope settings. Spots can be saved.
 - **Learn** has short articles on the physics.
 - **Back up and restore** moves your ammo to another phone.
 
@@ -35,6 +36,7 @@ npm run bundle   # android/app/build/outputs/bundle/release/app-release.aab
 - `js/ballistics.js`: drag tables, solver, point blank range and zero, from the original page. The one addition is a slope, which changes nothing when it is level.
 - `js/shot.js`: measured air, your own zero, wind drift, powder temperature and dialing, around the solver.
 - `js/weather.js`: the weather request. Coordinates are rounded to about 2 km before they are sent.
+- `js/map.js` and `js/geo.js`: the Map screen, its elevation lookup and saved map pictures. `vendor/` holds Leaflet 1.9.4.
 - `android/.../AddressPlugin.java`: the phone's own address lookup.
 - `data/factory.json`: box speeds. Edit `tools/factory-rows.txt` and run `node tools/build-factory.mjs`.
 - `js/loads.js`: saved ammo, velocity history, backup rules.

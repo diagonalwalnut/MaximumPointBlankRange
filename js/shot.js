@@ -73,3 +73,12 @@ function dial(inches,yd,unit,click){
 }
 
 export {standardPressure, measuredAir, powderSlope, velocityAt, hold, solve, drift, across, dial};
+
+// What to set on the scope for a target at a known distance. L carries the slope to it.
+function scope(L,load,yd,{unit,click,wind,clock}){
+  const{L:today,r}=solve(L,load),long=fly(today,r.angle,Math.ceil(yd)+1);
+  if(!(yd<=long.h.length-1))return null;
+  const h=at(long.h,yd),side=wind?drift(long,today.mv,yd,clock?across(wind,clock):wind):0;
+  return{h,v:at(long.v,yd),max:Math.floor(r.max),over:r.over,up:dial(-h,yd,unit,click),side,across:wind?dial(-side,yd,unit,click):null};
+}
+export {scope};

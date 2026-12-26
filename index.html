@@ -11,13 +11,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div id="bar" hidden></div>
 <header id="top" class="band">
   <h1>Maximum point blank range</h1>
-  <nav class="tabs" aria-label="Screens"><button type="button" id="tab-calc" aria-current="page">Calculator</button><button type="button" id="tab-ammo">My ammo</button><button type="button" id="tab-learn">Learn</button><button type="button" id="tab-about">About</button></nav>
+  <nav class="tabs" aria-label="Screens"><button type="button" id="tab-calc" aria-current="page">Calculator</button><button type="button" id="tab-ammo">My ammo</button><button type="button" id="tab-map">Map</button><button type="button" id="tab-learn">Learn</button><button type="button" id="tab-about">About</button></nav>
   <div class="empty">
     <p class="lead">Add your ammo to see its range.</p>
     <p>Pick a bullet and enter its muzzle velocity. The app works out the rest.</p>
@@ -134,7 +135,7 @@
   <p class="est" id="backupdue" hidden>Your ammo has changed since your last backup. Uninstalling the app erases it, so back it up.</p>
   <ul id="list" class="cards"></ul>
   <div class="row"><button type="button" id="backup">Back up</button><button type="button" id="restore">Restore</button><input id="file" type="file" accept=".json,application/json" aria-label="Backup file" hidden></div>
-  <p class="hint">A backup file holds your saved ammo, rifles and your own bullets. Keep it somewhere other than this phone.</p>
+  <p class="hint">A backup file holds your saved ammo, rifles, your own bullets and saved map places. Keep it somewhere other than this phone.</p>
   <p class="hint" id="ammonote" role="status"></p>
   <h2 style="margin-top:32px">My rifles</h2>
   <ul id="rifles" class="cards"></ul>
@@ -144,6 +145,44 @@
   <p class="hint" id="libnote" role="status"></p>
   <p class="hint">Bullet data from <a href="https://github.com/krzysztofgw-pl/ballistics-bullets">ballistics-bullets</a> by KGW Labs and contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, reformatted and merged. Sierra rifle bullets from <a href="https://github.com/ammolytics/projectiles">ammolytics/projectiles</a>, © 2018 ammolytics, <a href="data/LICENSE.md">MIT license</a>. Coefficients are makers’ published figures and change between catalogs.</p>
   <p class="hint">Factory box speeds are Hornady’s published figures, checked December 2026. Other makers aren’t listed yet, so type the speed from the box. This app is not made or endorsed by any ammunition maker.</p>
+</section>
+</div>
+
+<div id="map" hidden>
+<section class="band">
+  <h2>Map</h2>
+  <form id="mfind" class="row"><div><label for="mq">Find a place</label><input id="mq" type="search" placeholder="Town, address or latitude, longitude" autocomplete="off"></div><button type="submit">Go</button></form>
+  <div class="row" style="margin:10px 0">
+    <os-location-button id="mloc" text-type="use-precise-location" hidden></os-location-button>
+    <button type="button" id="mlocweb">Use my location</button>
+    <div class="seg" role="group" aria-label="Map style"><label><input type="radio" name="mbase" id="mtopo" value="topo" checked><span>Topo</span></label><label><input type="radio" name="mbase" id="mphoto" value="photo"><span>Photo</span></label></div>
+  </div>
+  <fieldset><legend>Tapping the map marks</legend><div class="seg"><label><input type="radio" name="mwhich" id="myou" value="you" checked><span>Your spot</span></label><label><input type="radio" name="mwhich" id="mtarget" value="target"><span>Target</span></label></div></fieldset>
+  <p class="hint" id="mapnote" role="status"></p>
+  <div id="mapbox" aria-label="Map"></div>
+  <p class="hint">US maps only. The US Geological Survey receives the area you view and, to find elevations, the two spots you mark.</p>
+  <p id="mline" class="lead" role="status" style="margin-top:14px"></p>
+  <dl class="fig" id="mresult" aria-live="polite"></dl>
+  <p id="mshot"></p>
+  <div class="form">
+    <div><label for="myd">Distance, yd</label><input id="myd" type="number" inputmode="decimal" step="any"><p class="hint">Type a rangefinder reading over it.</p></div>
+    <div><label for="mwind">Wind, mph</label><input id="mwind" type="number" inputmode="decimal" step="any"></div>
+    <div class="wide"><label for="mclock">Wind comes from, with the target at 12</label><select id="mclock"></select></div>
+    <div><label for="mdunit">Scope units</label><select id="mdunit"><option>MOA</option><option>MIL</option></select></div>
+    <div><label for="mdclick">One click is</label><select id="mdclick"></select></div>
+  </div>
+  <p style="margin-top:12px"><button type="button" id="mwx">Get weather for your spot</button></p>
+  <h3>The two spots</h3>
+  <div class="form">
+    <div class="wide"><label for="ayou">Your spot, latitude, longitude</label><input id="ayou" type="text" autocomplete="off"></div>
+    <div class="wide"><label for="atarget">Target, latitude, longitude</label><input id="atarget" type="text" autocomplete="off"></div>
+    <div><label for="eyou">Your elevation, ft</label><input id="eyou" type="number" inputmode="text" step="any"></div>
+    <div><label for="etarget">Target elevation, ft</label><input id="etarget" type="number" inputmode="text" step="any"></div>
+  </div>
+  <h3>Save this place</h3>
+  <div class="row"><div><label for="mname">Name</label><input id="mname" type="text" maxlength="60" autocomplete="off"></div><button type="button" class="main" id="msave">Save</button><button type="button" id="mcopy">Copy coordinates</button></div>
+  <p class="hint">Saved places stay on your phone and go into your backup file, so anyone you send a backup to can see them.</p>
+  <ul id="mplaces" class="cards" style="margin-top:12px"></ul>
 </section>
 </div>
 

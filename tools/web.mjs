@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const out = `${root}www/`;
 rmSync(out, {recursive: true, force: true});
 mkdirSync(`${out}data`, {recursive: true});
-for (const f of ['styles.css', 'js', 'fonts', 'data/bullets.json', 'data/factory.json', 'data/LICENSE.md', 'icons/icon.svg']) cpSync(root + f, out + f, {recursive: true});
+for (const f of ['styles.css', 'js', 'vendor', 'fonts', 'data/bullets.json', 'data/factory.json', 'data/LICENSE.md', 'icons/icon.svg']) cpSync(root + f, out + f, {recursive: true});
 await build({entryPoints: [`${root}native/bridge.js`], bundle: true, format: 'iife', minify: true, outfile: `${out}bridge.js`});
 // The bridge has to run before the app, and the app has no use for a web manifest or a second offline copy.
 const html = readFileSync(`${root}index.html`, 'utf8')

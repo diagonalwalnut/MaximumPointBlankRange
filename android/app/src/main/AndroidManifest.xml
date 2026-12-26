@@ -39,13 +39,15 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Approximate location only, and only asked for when you tap for the weather. -->
+    <!-- Approximate location is asked for when you tap for the weather. Precise location comes only
+         through Android's location button on the Map screen (Android 17 and later). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Location is a convenience, so no device is shut out for lacking it. The permission above would
          otherwise require android.hardware.location. -->
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.location.network" android:required="false" />
-    <!-- The location library adds this for Android's precise location button, which the app does not use. -->
-    <uses-permission android:name="android.permission.USE_LOCATION_BUTTON" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:usesPermissionFlags="onlyForLocationButton" />
+    <uses-permission android:name="android.permission.USE_LOCATION_BUTTON" />
 </manifest>

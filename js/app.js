@@ -4,6 +4,7 @@ import {parsePlace, weather, NoWeather} from './weather.js';
 import {LIM, N, DAY, AMMO, EXTRA, ZERO, rifleOk, keepRifle, inRange, TEXT, ok, clean, newId, today, setVelocity, useVelocity, shotStats, parseShots, taken, freeName, merge} from './loads.js';
 import {UPDATE_URL, calName, good, combine, coefficient, label, search, factoryLabel, searchFactory} from './bullets.js';
 import {store, native} from './store.js';
+import {mapScreen, mapShown, savedPlaces, restorePlaces} from './map.js';
 
 const $=i=>document.getElementById(i);
 const nf=(x,d=0)=>(x<0&&+Math.abs(x).toFixed(d)?'−':'')+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -251,7 +252,7 @@ $('wx').addEventListener('close',()=>asking++);
 
 /* Screens */
 function show(screen){
-  for(const id of ['calc','ammo','learn','about']){
+  for(const id of ['calc','ammo','map','learn','about']){
     $(id).hidden=id!==screen;
     if(id===screen)$('tab-'+id).setAttribute('aria-current','page');else $('tab-'+id).removeAttribute('aria-current');
   }
@@ -259,9 +260,10 @@ function show(screen){
   if(screen!=='calc')$('bar').hidden=true;
   if(screen==='ammo')list();
   if(screen==='calc')calc();
+  if(screen==='map')mapShown();
   scrollTo(0,0);
 }
-for(const id of ['calc','ammo','learn','about'])$('tab-'+id).onclick=()=>show(id);
+for(const id of ['calc','ammo','map','learn','about'])$('tab-'+id).onclick=()=>show(id);
 // Closing a form with something typed in it asks first.
 const starts=new Map();
 const contents=d=>[...d.querySelectorAll('input,select,textarea')].filter(i=>i.id!=='q'&&i.id!=='cal').map(i=>i.type==='checkbox'||i.type==='radio'?i.checked:i.value).join('\n');
@@ -300,7 +302,7 @@ function remove(l){
 /* My ammo list */
 const when=d=>d?new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
 const how=v=>`${v.src==='box'?'box speed':v.src}${v.date?' '+when(v.date):''}`;
-const signature=()=>JSON.stringify(rifles.length?[mine,own,rifles]:[mine,own]);
+const signature=()=>JSON.stringify(savedPlaces().length?[mine,own,rifles,savedPlaces()]:rifles.length?[mine,own,rifles]:[mine,own]);
 let backedUp=null;
 function list(){
   $('list').replaceChildren(...byName().map(l=>el('li',{},
@@ -321,7 +323,7 @@ function list(){
     el('span',{className:'meta',textContent:`Sight height ${r.sight} in, sight in at ${nf(r.si)} yd`}),
     el('div',{className:'row'},button('Remove',()=>{if(!confirm(`Remove ${r.name}? Your ammo is not changed.`))return;rifles=rifles.filter(o=>o!==r);store.set('mpbr.rifles',rifles);list()},{ariaLabel:`Remove ${r.name}`})))));
   if(!rifles.length)$('rifles').append(el('li',{textContent:'Name a rifle when you save ammo, and it shows here to pick next time.'}));
-  $('backupdue').hidden=!mine.length||backedUp===signature();
+  $('backupdue').hidden=!mine.length&&!savedPlaces().length||backedUp===signature();
 }
 $('add').onclick=$('first').onclick=()=>openEditor({});
 
@@ -565,8 +567,8 @@ $('copy').addEventListener('click',async()=>{
 
 /* Backup files: plain JSON, merged on restore. A restore never overwrites ammo already here. */
 $('backup').addEventListener('click',async()=>{
-  if(!mine.length&&!own.length&&!rifles.length){say('Nothing to back up yet.');return}
-  const name=`point-blank-ammo-${today()}.json`,text=JSON.stringify({app:'mpbr',version:3,loads:mine,bullets:own,rifles},null,2);
+  if(!mine.length&&!own.length&&!rifles.length&&!savedPlaces().length){say('Nothing to back up yet.');return}
+  const name=`point-blank-ammo-${today()}.json`,text=JSON.stringify({app:'mpbr',version:4,loads:mine,bullets:own,rifles,places:savedPlaces()},null,2);
   try{
     if(native())await native().shareFile(name,text);
     else{const a=el('a',{href:URL.createObjectURL(new Blob([text],{type:'application/json'})),download:name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}
@@ -587,7 +589,9 @@ $('file').addEventListener('change',async()=>{
   for(const r of Array.isArray(got.rifles)?got.rifles:[])
     if(rifleOk(r)&&!rifles.some(o=>o.name.toLowerCase()===r.name.trim().toLowerCase()))rifles=keepRifle(rifles,r);
   await store.set('mpbr.rifles',rifles);
+  const spots=await restorePlaces(got.places);
   const said=[`Restored ${add.length}.`];
+  if(spots)said.push(`${spots} saved ${spots===1?'place':'places'} added.`);
   if(same)said.push(`${same} already here.`);
   if(bad)said.push(`${bad} skipped, not usable.`);
   commit(said.join(' '));
@@ -641,6 +645,20 @@ async function start(){
     }
   }
   menu();calc();
+  await mapScreen({
+    load:()=>saved(sel),read,weather:()=>wx,changed:()=>list(),
+    // The Map screen changes the Calculator's own boxes, so the two always agree.
+    set(id,value){
+      $(id).value=value;
+      if(id==='dunit'){clickMenu();keepClick()}else if(id==='dclick')keepClick();
+      else if(id==='wind')forgetWx();
+      redo();
+    },
+    async fetchWeather(place){
+      try{useWx(await weather(place))}
+      catch(e){throw new Error(e instanceof NoWeather?e.message:'Could not get the weather. Check your signal, or type it in on the Calculator.')}
+    }
+  });
   // Read from the installed app itself, so it always matches the build.
   native()?.info().then(i=>{$('version').textContent=`Version ${i.version} (build ${i.build})`;$('version').hidden=false}).catch(()=>{});
   native()?.onBack(()=>{

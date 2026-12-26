@@ -36,6 +36,7 @@ function reading(obs,altFt){
   return{
     time:Date.parse(obs.timestamp),temp,hum:value(obs.relativeHumidity),wind,gust:value(obs.windGust),
     from:dir==null||wind===0?null:compass(dir),
+    fromDeg:dir==null||wind===0?null:dir,
     // Reports give pressure adjusted to sea level. This takes it back to the height of the place.
     press:altimeter==null?null:+(altimeter*standardPressure(altFt)/29.9213).toFixed(2)
   };
