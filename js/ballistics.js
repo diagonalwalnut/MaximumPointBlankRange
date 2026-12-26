@@ -46,4 +46,4 @@ function mpbr(L){
 }
 function zeroAt(L,yd){let lo=-0.05,hi=0.15;for(let n=0;n<44;n++){const m=(lo+hi)/2;at(fly(L,m,Math.ceil(yd)+1).h,yd)>0?hi=m:lo=m}return lo}
 
-export {DRAG, air, fly, at, cross, mpbr, zeroAt};
+export {DRAG, air, cd, fly, at, cross, mpbr, zeroAt};

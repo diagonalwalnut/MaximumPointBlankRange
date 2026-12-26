@@ -57,15 +57,16 @@ tr.past{color:var(--mute)}
 #facts{background:var(--field)}
 ul{margin:0;padding-left:20px;max-width:66ch}li{margin-bottom:8px}
 @media(max-width:600px){table{font-size:15px}#ck{font-size:13px}#ck th{font-size:13px}th,td{padding-inline:4px}}
-@media(min-width:860px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}svg{height:340px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}#top .pick{max-width:420px}h1{font-size:32px}}
+.pick{display:grid;gap:0 20px}
+@media(min-width:860px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}svg{height:340px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}#top .pick{grid-template-columns:repeat(2,minmax(0,1fr));max-width:860px}h1{font-size:32px}}
 h3{font:700 24px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:20px 0 8px}
 a{color:var(--link)}
 .tabs{display:flex;gap:8px;margin-top:12px}
 .tabs button{flex:1;max-width:200px;border-color:var(--on);color:var(--on)}
 .tabs button[aria-current=page]{background:var(--on);color:#fff}
-#top.plain .pick,#top.plain .hero,#top.plain .empty{display:none}
-.empty{display:none;margin-top:20px}#top.none .empty{display:block}#top.none .pick,#top.none .hero,#calc.none .two:not(#facts){display:none}
-.empty button{border-color:var(--on);background:var(--on);color:#fff}
+#top.plain .pick,#top.plain .hero,#top.plain .empty,#top.plain .norounds{display:none}
+.empty{display:none;margin-top:20px}#top.none .empty{display:block}#top.none .hero,#calc.none .two:not(#facts){display:none}
+.norounds{display:none;margin-top:20px}#top.bare .norounds{display:block}#top.bare .empty{display:none}#top.plain .norounds{display:none}.empty button,.norounds button{border-color:var(--on);background:var(--on);color:#fff}
 #calc .two{margin:0}
 .day{border-top:1px solid var(--line);padding-top:10px}
 #dirty{margin-top:14px}#dirty p{margin-bottom:8px}
@@ -103,3 +104,11 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:p
 .article summary{font:700 22px/1.15 "Barlow Condensed","Arial Narrow",sans-serif;padding:8px 0}
 .article summary::before{content:"+";width:24px;flex:none}.article[open] summary::before{content:"−"}
 .tabs button{padding:0 8px}
+.next{margin-top:36px}
+.meta{color:var(--mute);font-weight:500}
+.shotnote{margin:0;font-weight:500;border-left:4px solid var(--hot);padding-left:12px}
+#dialform{margin-bottom:0}
+dialog.small{width:min(420px,calc(100% - 32px));height:auto;margin:auto;padding:20px;border-radius:10px}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+#powder button,#rezero{display:block;margin-top:10px}
+#rezero[hidden]{display:none}

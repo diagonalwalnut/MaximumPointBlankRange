@@ -1,10 +1,12 @@
 // The only code that talks to Android. tools/web.mjs bundles it into the app; a browser never loads it.
-import {Capacitor} from '@capacitor/core';
+import {Capacitor, registerPlugin} from '@capacitor/core';
 import {App} from '@capacitor/app';
 import {Clipboard} from '@capacitor/clipboard';
 import {Directory, Encoding, Filesystem} from '@capacitor/filesystem';
 import {Preferences} from '@capacitor/preferences';
 import {Share} from '@capacitor/share';
+
+const Place = registerPlugin('Place'); // PlacePlugin.java
 
 if (Capacitor.isNativePlatform()) {
   globalThis.mpbrNative = {
@@ -16,6 +18,9 @@ if (Capacitor.isNativePlatform()) {
       const {uri} = await Filesystem.writeFile({path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8});
       await Share.share({files: [uri], dialogTitle: 'Save your backup'});
     },
+    // Both give {lat, lon}. locate() asks for approximate location the first time.
+    locate: () => Place.locate(),
+    lookup: text => Place.lookup({text}),
     onBack: handler => App.addListener('backButton', () => { if (!handler()) App.exitApp(); }),
   };
 }

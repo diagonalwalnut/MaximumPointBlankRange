@@ -17,13 +17,20 @@
 <div id="bar" hidden></div>
 <header id="top" class="band">
   <h1>Maximum point blank range</h1>
-  <nav class="tabs" aria-label="Screens"><button type="button" id="tab-calc" aria-current="page">Calculator</button><button type="button" id="tab-ammo">My ammo</button><button type="button" id="tab-learn">Learn</button></nav>
+  <nav class="tabs" aria-label="Screens"><button type="button" id="tab-calc" aria-current="page">Calculator</button><button type="button" id="tab-ammo">Rifles and ammo</button><button type="button" id="tab-learn">Learn</button></nav>
   <div class="empty">
     <p class="lead">Add your ammo to see its range.</p>
-    <p>Pick a bullet and enter its muzzle velocity. The app works out the rest.</p>
+    <p>Pick factory ammo, or a bullet and its muzzle velocity. The app works out the rest.</p>
     <button type="button" id="first">Add ammo</button>
   </div>
-  <div class="pick" id="pick"><label for="load">Ammo</label><select id="load"></select></div>
+  <div class="pick" id="pick">
+    <div id="pickrifle"><label for="rifle">Rifle</label><select id="rifle"></select></div>
+    <div><label for="load">Ammo</label><select id="load"></select></div>
+  </div>
+  <div class="norounds">
+    <p class="lead">No ammo for this rifle yet.</p>
+    <button type="button" id="addfor">Add ammo</button>
+  </div>
   <div class="hero" id="hero">
     <div>
       <p class="lead" id="lead">Hold dead on out to</p>
@@ -31,7 +38,7 @@
       <dl class="fig" id="fig"></dl>
     </div>
     <div>
-      <svg id="chart" role="img" aria-label="Bullet path against the vital zone"></svg>
+      <svg id="chart" role="img" aria-label="Bullet path against the target zone"></svg>
       <p id="read">Touch the chart to read any distance.</p>
     </div>
   </div>
@@ -42,40 +49,66 @@
 <section class="band two">
   <div>
     <h2>This load</h2>
-    <p class="est" id="est">This velocity is an estimate. When you have chronograph numbers, tap Update velocity.</p>
+    <p class="meta" id="recipe"></p>
+    <p class="est" id="est"></p>
     <form class="form" id="form" novalidate>
       <div><label for="mv">Muzzle velocity, fps</label><input id="mv" type="number" inputmode="decimal" step="any"></div>
       <div><label for="wt">Bullet weight, gr</label><input id="wt" type="number" inputmode="decimal" step="any"></div>
       <div><label for="bc">Ballistic coefficient</label><input id="bc" type="number" inputmode="decimal" step="any"><p class="hint" id="bchint"></p></div>
       <fieldset><legend>BC type</legend><div class="seg"><label><input type="radio" name="model" id="g1" value="G1"><span>G1</span></label><label><input type="radio" name="model" id="g7" value="G7"><span>G7</span></label></div></fieldset>
-      <div class="wide"><label for="zone">Vital zone, inches across</label>
+      <div class="wide"><label for="zone">Target zone, inches across</label>
         <div class="seg" id="zones" style="margin-bottom:8px"></div>
         <input id="zone" type="number" inputmode="decimal" step="any"></div>
-      <div><label for="sight">Sight height, in</label><input id="sight" type="number" inputmode="decimal" step="any"><p class="hint">Center of the bore to center of the scope.</p></div>
+      <div><label for="sight">Sight height, in</label><input id="sight" type="number" inputmode="decimal" step="any"><p class="hint">Center of the bore to center of the scope. <span id="whose"></span></p></div>
       <div><label for="si">Sight in at, yd</label><input id="si" type="number" inputmode="decimal" step="any"><p class="hint">Where your target will be.</p></div>
-      <p class="err wide" id="err" role="alert" hidden></p>
-      <fieldset class="wide day"><legend>Today’s conditions</legend>
-        <div class="form">
-          <div><label for="alt">Altitude, ft</label><input id="alt" type="number" inputmode="decimal" step="any"></div>
-          <div><label for="temp">Temperature, °F</label><input id="temp" type="number" inputmode="text" step="any"></div>
-        </div>
+      <fieldset class="wide"><legend>Zero</legend>
+        <div class="seg"><label><input type="radio" name="zmode" id="z-best" checked><span>Best zero</span></label><label><input type="radio" name="zmode" id="z-mine"><span>My zero</span></label></div>
+        <div id="myzero" hidden><label for="zero" style="margin-top:10px">Zeroed at, yd</label><input id="zero" type="number" inputmode="decimal" step="any"></div>
+        <p class="hint" id="zeronote"></p>
+        <p><button type="button" id="rezero" hidden>I zeroed again today</button></p>
       </fieldset>
+      <p class="err wide" id="err" role="alert" hidden></p>
     </form>
     <div id="dirty" class="est" hidden>
       <p>You changed the numbers for this ammo and haven’t saved them.</p>
       <div class="row"><button type="button" id="savechanges">Save changes</button><button type="button" id="revert">Undo changes</button></div>
     </div>
     <div class="row" style="margin-top:14px">
-      <button type="button" class="main" id="velocity" hidden>Update velocity</button>
-      <button type="button" id="edit" hidden>Edit details</button>
-      <button type="button" class="main" id="saveas">Save to My ammo</button>
+      <button type="button" class="main" id="velocity">Update velocity</button>
+      <button type="button" id="edit">Edit details</button>
+      <button type="button" id="saveas">Save as new ammo</button>
     </div>
     <p class="hint" id="note" role="status"></p>
+
+    <h2 class="next">Today’s conditions</h2>
+    <form class="form" id="dayform" novalidate>
+      <div class="wide"><button type="button" class="main" id="weather">Get weather</button>
+        <p class="hint" id="wxnote" role="status">Fills in the conditions where you are. US only, and it needs a signal.</p></div>
+      <div><label for="alt">Altitude, ft</label><input id="alt" type="number" inputmode="text" step="any"></div>
+      <div><label for="temp">Temperature, °F</label><input id="temp" type="number" inputmode="text" step="any"></div>
+      <div><label for="pressure">Pressure, inHg</label><input id="pressure" type="number" inputmode="decimal" step="any"><p class="hint">A gauge reading where you are, not the sea-level figure from a forecast. Blank uses the altitude.</p></div>
+      <div><label for="humidity">Humidity, %</label><input id="humidity" type="number" inputmode="decimal" step="any"><p class="hint">Barely matters.</p></div>
+      <p class="est wide" id="powder" hidden></p>
+      <div><label for="wind">Wind, mph</label><input id="wind" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="gust">Gusts, mph</label><input id="gust" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="clock">Wind comes from</label><select id="clock"></select><p class="hint">As you face the target. 12 is the target.</p></div>
+      <div><label for="slope">Slope, degrees</label><input id="slope" type="number" inputmode="text" step="any"><p class="hint">Up or down hill. Level is 0.</p></div>
+      <p class="err wide" id="dayerr" role="alert" hidden></p>
+      <p class="wide shotnote" id="windnote" hidden></p>
+      <p class="wide shotnote" id="slopenote" hidden></p>
+    </form>
   </div>
   <div>
-    <h2>Drop table</h2>
+    <h2>Dial a distance</h2>
+    <form class="form" id="dialform" novalidate>
+      <div><label for="dist">Distance, yd</label><input id="dist" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="click">Scope clicks</label><select id="click"></select></div>
+      <dl class="fig wide" id="dial"></dl>
+      <p class="hint wide" id="dialnote"></p>
+    </form>
+    <h2 class="next">Drop table</h2>
     <p class="hint" style="margin-bottom:8px">With the zero above. Path is inches above (+) or below (−) where you aim. MOA is how far to come up; a minus means down.</p>
-    <table><thead><tr><th>Yards</th><th>Path, in</th><th>MOA</th><th>Speed, fps</th><th>Energy, ft-lb</th></tr></thead><tbody id="tb"></tbody></table>
+    <table><thead><tr><th>Yards</th><th>Path, in</th><th>MOA</th><th>Speed, fps</th><th>Energy, ft-lb</th><th id="thw" hidden>Wind, in</th></tr></thead><tbody id="tb"></tbody></table>
     <p style="margin-top:14px"><button type="button" id="copy">Copy range card</button></p>
     <p class="hint" id="copied" role="status"></p>
   </div>
@@ -85,12 +118,13 @@
   <div>
     <h2>What the numbers assume</h2>
     <ul>
-      <li>The vital zone is a diameter. With 6 inches, the bullet may rise 3 inches above your aim and fall 3 inches below it.</li>
+      <li>The target zone is a diameter. With 6 inches, the bullet may rise 3 inches above your aim and fall 3 inches below it.</li>
       <li>You aim at the center of the zone, and the shot lands exactly where you aim. Real groups use up some of that room: a 1.5 MOA rifle spreads about 4 inches at 270 yards. Pick a smaller zone to leave space for that.</li>
-      <li>The shot is close to level, and there is no wind. Wind doesn't change the range shown here, but it does push the bullet sideways.</li>
-      <li>Air pressure is the standard value for the altitude you enter, and the air is dry.</li>
-      <li>Being able to hold dead on doesn't mean the bullet will still expand. Compare the speed at that distance with the bullet maker's minimum.</li>
-      <li>Before you hunt with it, shoot your load at the zero distance and near the far end.</li>
+      <li>Wind doesn't change the range shown here, but it does push the bullet sideways. The drift shown is an estimate for a steady wind from one direction all the way to the target. Wind along the shot is left out.</li>
+      <li>On a slope, distances are measured along the line of sight.</li>
+      <li>If you leave pressure and humidity blank, the app uses standard pressure for the altitude, and dry air.</li>
+      <li>Bullets are made to work above a certain speed. Compare the speed at your distance with the maker's minimum.</li>
+      <li>Before you rely on it, test your load at the zero distance and near the far end.</li>
     </ul>
   </div>
   <div>
@@ -104,18 +138,25 @@
 
 <div id="ammo" hidden>
 <section class="band">
-  <h2>My ammo</h2>
+  <h2>Rifles</h2>
+  <ul id="rlist" class="cards"></ul>
+  <p><button type="button" id="radd">Add rifle</button></p>
+  <h2 class="next">Ammo</h2>
   <p><button type="button" class="main" id="add">Add ammo</button></p>
-  <p class="est" id="backupdue" hidden>Your ammo has changed since your last backup. Uninstalling the app erases it, so back it up.</p>
+  <p class="est" id="backupdue" hidden>Something here has changed since your last backup. Uninstalling the app erases it, so back it up.</p>
   <ul id="list" class="cards"></ul>
   <div class="row"><button type="button" id="backup">Back up</button><button type="button" id="restore">Restore</button><input id="file" type="file" accept=".json,application/json" aria-label="Backup file" hidden></div>
-  <p class="hint">A backup file holds your saved ammo and your own bullets. Keep it somewhere other than this phone.</p>
+  <p class="hint">A backup file holds your rifles, ammo and own bullets. Keep it somewhere other than this phone.</p>
   <p class="hint" id="ammonote" role="status"></p>
-  <h2 style="margin-top:32px">Bullet library</h2>
+  <h2 class="next">My bullets</h2>
+  <p class="hint" style="margin-bottom:10px">Bullets you typed in. Correct one here and all ammo that uses it changes too.</p>
+  <ul id="blist" class="cards"></ul>
+  <h2 class="next">Bullet and factory ammo library</h2>
   <p id="libinfo"></p>
   <p><button type="button" id="libcheck">Check for bullet updates</button></p>
   <p class="hint" id="libnote" role="status"></p>
   <p class="hint">Bullet data from <a href="https://github.com/krzysztofgw-pl/ballistics-bullets">ballistics-bullets</a> by KGW Labs and contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, reformatted and merged. Sierra rifle bullets from <a href="https://github.com/ammolytics/projectiles">ammolytics/projectiles</a>, © 2018 ammolytics, <a href="data/LICENSE.md">MIT license</a>. Coefficients are makers’ published figures and change between catalogs.</p>
+  <p class="hint" id="faccredit" hidden>Factory ammo from <a href="https://github.com/dukechain2333/ammo-wiki">Ammo Wiki</a> contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, cut down to loads checked against their makers’ pages. Box speeds change between catalogs, so compare with your box.</p>
 </section>
 </div>
 
@@ -138,7 +179,7 @@
   <details class="article"><summary>How the app computes the path</summary>
     <p>No simple formula gives the path once drag is included, because drag depends on speed and speed keeps changing. The app works it out one yard at a time.</p>
     <p>At each step it finds the speed, looks up the drag at that Mach number on the G1 or G7 curve, and updates the velocity, height and time. The stepping method is called fourth-order Runge-Kutta.</p>
-    <p>It treats the projectile as a single point. It leaves out wind, spin drift, the Earth’s rotation and steep uphill or downhill angles.</p>
+    <p>It treats the projectile as a single point. It leaves out spin drift and the Earth’s rotation, which matter only at long range. Wind and slopes are worked out separately, when you enter them.</p>
     <p>Drag makes a real difference. In the same example, with no air the projectile would fall about 55 inches below the barrel’s line by 500 yards. With air it falls about 69.</p>
   </details>
   <details class="article"><summary>What maximum point blank range means</summary>
@@ -157,6 +198,20 @@
     <p><b>Ballistic coefficient.</b> It matters more the farther you go. Over point blank distances the effect is modest.</p>
     <p><b>Air.</b> Thin air at altitude and warm air both mean less drag. From sea level to 8,000 feet the example gains about 6 yards, and much more in speed at long distance.</p>
   </details>
+  <details class="article"><summary>Wind</summary>
+    <p>A crosswind pushes a projectile sideways. The push depends on how much time drag costs it: the real time of flight, less the time it would take with no air. That difference, times the crosswind, is the drift.</p>
+    <p>In the example, a 10 mph wind straight across moves it about 5 inches at 284 yards and 17 inches at 500. At 284 yards that is already past the edge of a 6 inch zone.</p>
+    <p>Only the part of the wind that blows across counts. From 1 or 11 o’clock it is half the full value. From 12 or 6 it is none.</p>
+    <p>A weather station measures wind somewhere else, some time ago, often 30 feet up. Treat its number as a hint and judge the wind along your own shot.</p>
+  </details>
+  <details class="article"><summary>Uphill and downhill</summary>
+    <p>On a slope, only part of gravity pulls across the path. The projectile drops less from the line of sight, so it strikes <b>higher</b> than on the level, whether you aim up or down.</p>
+    <p>Small slopes hardly matter. In the example, 30 degrees raises the strike about 2.7 inches at 284 yards, and 45 degrees about 5.9.</p>
+  </details>
+  <details class="article"><summary>Your zero on another day</summary>
+    <p>Once sighted in, the angle between the sight and the barrel stays put. The air does not. The app remembers the conditions on the day you zeroed and works out how that same angle behaves today.</p>
+    <p>Powder also burns a little faster when warm. If you measure velocity on a cold day and a warm day and note the temperatures, the app can estimate the velocity in between.</p>
+  </details>
   <details class="article"><summary>From numbers to the real world</summary>
     <p>A calculation is only as good as what goes into it. Measure muzzle velocity with a chronograph and the height of your sight above the bore with a ruler.</p>
     <p>Shots also scatter. Speed varies from shot to shot, which the standard deviation and extreme spread describe, and no setup groups into a single point. Choosing a zone smaller than your real target leaves room for that.</p>
@@ -172,14 +227,17 @@
 <dialog id="editor" aria-labelledby="etitle">
 <form id="eform" method="dialog" novalidate>
   <div class="dhead"><h2 id="etitle">Add ammo</h2><button type="button" data-close>Cancel</button></div>
-  <fieldset class="find"><legend>Bullet</legend>
+  <fieldset class="find"><legend>Factory ammo or bullet</legend>
     <p id="picked" class="picked" hidden></p>
-    <div class="row"><div><label for="q">Find a bullet</label><input id="q" type="search" placeholder="hornady 143" autocomplete="off"></div>
+    <div class="row"><div><label for="q">Search</label><input id="q" type="search" placeholder="hornady 143" autocomplete="off"></div>
     <div><label for="cal">Caliber</label><select id="cal"></select></div></div>
     <ul id="hits" class="hits"></ul>
     <p class="hint" id="hitnote">Not listed? Type its weight and ballistic coefficient below.</p>
   </fieldset>
+  <p class="est" id="boxnote" hidden></p>
   <div class="form">
+    <div><label for="e-chambering">Cartridge (optional)</label><input id="e-chambering" type="text" maxlength="40" autocomplete="off" list="cartridges"><p class="hint">Such as .308 Win. Rifles show ammo in their cartridge.</p></div>
+    <div><label for="e-kind">Factory or handload</label><select id="e-kind"><option value="">Not set</option><option>Factory</option><option>Handload</option></select></div>
     <div><label for="e-wt">Bullet weight, gr</label><input id="e-wt" type="number" inputmode="decimal" step="any"></div>
     <div><label for="e-bc">Ballistic coefficient</label><input id="e-bc" type="number" inputmode="decimal" step="any"></div>
     <fieldset><legend>BC type</legend><div class="seg"><label><input type="radio" name="emodel" id="e-g1" value="G1" checked><span>G1</span></label><label><input type="radio" name="emodel" id="e-g7" value="G7"><span>G7</span></label></div></fieldset>
@@ -188,19 +246,19 @@
     <div class="wide"><label for="e-mv">Muzzle velocity, fps</label><input id="e-mv" type="number" inputmode="decimal" step="any">
       <label class="check"><input type="checkbox" id="e-measured"> I measured this with a chronograph</label></div>
     <div class="wide"><label for="e-name">Name (optional)</label><input id="e-name" type="text" maxlength="80" autocomplete="off"></div>
-    <div><label for="e-rifle">Rifle (optional)</label><input id="e-rifle" type="text" maxlength="60" autocomplete="off"></div>
-    <div><label for="e-kind">Factory or handload</label><select id="e-kind"><option value="">Not set</option><option>Factory</option><option>Handload</option></select></div>
-    <div><label for="e-sight">Sight height, in</label><input id="e-sight" type="number" inputmode="decimal" step="any"><p class="hint">Measure your rifle.</p></div>
-    <div><label for="e-zone">Vital zone, in</label><input id="e-zone" type="number" inputmode="decimal" step="any"></div>
-    <div><label for="e-si">Sight in at, yd</label><input id="e-si" type="number" inputmode="decimal" step="any"></div>
+    <div><label for="e-zone">Target zone, in</label><input id="e-zone" type="number" inputmode="decimal" step="any"></div>
+    <div id="factorybox"><label for="e-product">Maker and product (optional)</label><input id="e-product" type="text" maxlength="80" autocomplete="off"></div>
+    <p class="hint wide" id="sharednote" hidden></p>
   </div>
   <details id="more"><summary>More details (optional)</summary>
     <p class="hint">These are your notes only. The app does not suggest or check load data.</p>
     <div class="form">
+      <div class="wide form" id="handbox">
       <div><label for="e-powder">Powder</label><input id="e-powder" type="text" maxlength="60" autocomplete="off"></div>
       <div><label for="e-charge">Charge</label><input id="e-charge" type="text" maxlength="30" autocomplete="off"></div>
       <div><label for="e-primer">Primer</label><input id="e-primer" type="text" maxlength="60" autocomplete="off"></div>
       <div><label for="e-brass">Brass</label><input id="e-brass" type="text" maxlength="60" autocomplete="off"></div>
+      </div>
       <div><label for="e-oal">Overall length</label><input id="e-oal" type="text" maxlength="30" autocomplete="off"></div>
       <div class="wide"><label for="e-notes">Notes</label><textarea id="e-notes" maxlength="500" rows="3"></textarea></div>
     </div>
@@ -219,6 +277,7 @@
   <label for="v-shots">Or type each shot, and the app averages them</label><textarea id="v-shots" rows="3" inputmode="decimal" placeholder="2641 2655 2638"></textarea>
   <p class="hint" id="v-stats" role="status"></p>
   <label class="check"><input type="checkbox" id="v-measured" checked> I measured this with a chronograph</label>
+  <label for="v-temp">Temperature that day, °F (optional)</label><input id="v-temp" type="number" inputmode="text" step="any"><p class="hint">With results at two temperatures, the app can adjust the velocity for the day.</p>
   <p class="err" id="verr" role="alert" hidden></p>
   <table id="compare" hidden><thead><tr><th></th><th>Now</th><th>New</th></tr></thead><tbody></tbody></table>
   <p><button class="main" id="vsave">Save new velocity</button></p>
@@ -226,6 +285,58 @@
   <ul id="history" class="cards"></ul>
 </form>
 </dialog>
+
+<dialog id="rdlg" aria-labelledby="rtitle">
+<form id="rform" method="dialog" novalidate>
+  <div class="dhead"><h2 id="rtitle">Add rifle</h2><button type="button" data-close>Cancel</button></div>
+  <div class="form">
+    <div class="wide"><label for="r-chambering">Cartridge</label><input id="r-chambering" type="text" maxlength="40" autocomplete="off" list="cartridges"><p class="hint">Such as 6.5 Creedmoor. This rifle will show all ammo in it.</p></div>
+    <div class="wide"><label for="r-name">Name (optional)</label><input id="r-name" type="text" maxlength="60" autocomplete="off"></div>
+    <div><label for="r-sight">Sight height, in</label><input id="r-sight" type="number" inputmode="decimal" step="any"><p class="hint">Center of the bore to center of the scope. Measure yours.</p></div>
+    <div><label for="r-barrel">Barrel length, in (optional)</label><input id="r-barrel" type="number" inputmode="decimal" step="any"></div>
+    <div><label for="r-si">Usual sight-in distance, yd</label><input id="r-si" type="number" inputmode="decimal" step="any"></div>
+    <div><label for="r-click">Scope clicks</label><select id="r-click"></select></div>
+  </div>
+  <p class="err" id="rerr" role="alert" hidden></p>
+  <p><button class="main">Save rifle</button></p>
+</form>
+</dialog>
+
+<dialog id="bdlg" aria-labelledby="btitle">
+<form id="bform" method="dialog" novalidate>
+  <div class="dhead"><h2 id="btitle">Edit bullet</h2><button type="button" data-close>Cancel</button></div>
+  <p class="est" id="bused" hidden></p>
+  <div class="form">
+    <div class="wide"><label for="b-name">Name</label><input id="b-name" type="text" maxlength="80" autocomplete="off"></div>
+    <div><label for="b-wt">Weight, gr</label><input id="b-wt" type="number" inputmode="decimal" step="any"></div>
+    <div><label for="b-dia">Diameter, in (optional)</label><input id="b-dia" type="number" inputmode="decimal" step="any"></div>
+    <div><label for="b-bc">Ballistic coefficient</label><input id="b-bc" type="number" inputmode="decimal" step="any"></div>
+    <fieldset><legend>BC type</legend><div class="seg"><label><input type="radio" name="bmodel" id="b-g1"><span>G1</span></label><label><input type="radio" name="bmodel" id="b-g7"><span>G7</span></label></div></fieldset>
+  </div>
+  <p class="err" id="berr" role="alert" hidden></p>
+  <p><button class="main">Save bullet</button></p>
+</form>
+</dialog>
+
+<dialog id="wx" aria-labelledby="wxtitle">
+<form id="wxform" method="dialog" novalidate>
+  <div class="dhead"><h2 id="wxtitle">Get weather</h2><button type="button" data-close>Cancel</button></div>
+  <p>Your location is rounded to about 2 km and sent to the US National Weather Service. It goes nowhere else, and only when you ask.</p>
+  <p><button type="button" class="main" id="wxhere">Use this phone’s location</button></p>
+  <div id="wxaddress"><label for="wx-place">Or an address or town</label><input id="wx-place" type="text" maxlength="120" autocomplete="off"><p class="hint">Looked up by your phone’s address service, which is Google’s on most phones.</p>
+  <p><button type="button" id="wxlook">Look up</button></p></div>
+  <div class="form">
+    <div><label for="wx-lat">Or latitude</label><input id="wx-lat" type="number" inputmode="text" step="any"></div>
+    <div><label for="wx-lon">Longitude</label><input id="wx-lon" type="number" inputmode="text" step="any"><p class="hint">Negative in the US.</p></div>
+  </div>
+  <p><button type="button" id="wxgo">Use these</button></p>
+  <p class="err" id="wxerr" role="alert" hidden></p>
+  <p class="hint" id="wxbusy" role="status"></p>
+</form>
+</dialog>
+
+<dialog id="ask" class="small" aria-labelledby="asktext"><p id="asktext" class="picked"></p><div class="row" id="askbuttons"></div></dialog>
+<datalist id="cartridges"></datalist>
 
 <script type="module" src="js/app.js"></script>
 </body>

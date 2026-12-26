@@ -8,6 +8,12 @@
   That project's own data comes in part from ammolytics/projectiles (MIT, notice below).
 - ammolytics/projectiles, https://github.com/ammolytics/projectiles, MIT. Used for Sierra rifle bullets (marked `extra`).
 
+# Factory ammo
+
+`factory.json` is shared under CC BY-SA 4.0, same as above. It comes from Ammo Wiki contributors,
+https://github.com/dukechain2333/ammo-wiki, CC BY-SA 4.0. Changes made here: kept only rifle loads whose
+speed was confirmed on the maker's page, and only the fields the app shows.
+
 ## ammolytics/projectiles license
 
 MIT License
