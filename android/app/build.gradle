@@ -1,7 +1,9 @@
 plugins { id 'com.android.application' version '8.13.2' }
 
 def keys = new Properties()
-def keysFile = rootProject.file('keystore.properties')
+// The upload key stays outside the repo. Point KEYSTORE_PROPERTIES at a file with storeFile (relative to itself),
+// storePassword, keyAlias and keyPassword, or put android/keystore.properties in place.
+def keysFile = System.getenv('KEYSTORE_PROPERTIES') ? file(System.getenv('KEYSTORE_PROPERTIES')) : rootProject.file('keystore.properties')
 if (keysFile.exists()) keysFile.withInputStream { keys.load(it) }
 
 // The app's own files come from the top of the repo, so web and Android never drift apart.
@@ -17,16 +19,16 @@ android {
         applicationId 'com.diagonalwalnut.pointblank' // permanent once uploaded to Play
         minSdk 26
         targetSdk 36
-        versionCode 1 // raise by one for every upload
-        versionName '1.0.0'
+        versionCode 6 // raise by one for every upload
+        versionName '1.5' // 1.0, 1.1, 1.2 ... in step with versionCode
     }
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('web')
     signingConfigs {
         if (keysFile.exists()) upload {
-            storeFile rootProject.file(keys.storeFile)
+            storeFile new File(keysFile.parentFile, keys.storeFile)
             storePassword keys.storePassword
             keyAlias keys.keyAlias
-            keyPassword keys.storePassword
+            keyPassword keys.keyPassword
         }
     }
     buildTypes {

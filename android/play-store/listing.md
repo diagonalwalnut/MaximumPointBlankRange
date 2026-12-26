@@ -1,6 +1,6 @@
 # Play Store listing
 
-**App name** (30 max): Point Blank Range Calculator
+**App name** (30 max): Point Blank: Ballistics
 
 **Short description** (80 max): Find your rifle's best zero and how far you can hold dead on. Works offline.
 
@@ -32,7 +32,7 @@ The starting speeds and sight heights are estimates. Enter your own chronograph 
 
 ## Answers for the Play Console forms
 
-- Privacy policy: the web address of `privacy.html` once this repo is hosted, for example with GitHub Pages.
+- Privacy policy: https://diagonalwalnut.com/point-blank/privacy/
 - Ads: none.
 - App access: everything is available without signing in.
 - Data safety: no data collected, no data shared. The app has no internet permission.

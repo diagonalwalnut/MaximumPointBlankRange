@@ -36,15 +36,16 @@ cd android
 ./gradlew bundleRelease      # app/build/outputs/bundle/release/app-release.aab, for Play
 ```
 
-A release build is signed when `android/keystore.properties` exists:
+A release build is signed when `KEYSTORE_PROPERTIES` points at a `keystore.properties` file, or one is in `android/`. It has `storeFile` (relative to itself), `storePassword`, `keyAlias` and `keyPassword`. Never commit it or the key.
 
-```
-storeFile=../release/upload-key.jks
-keyAlias=upload
-storePassword=...
-```
+### Naming and versions
 
-That file and the key are ignored by git. Keep them private and backed up. For each Play upload, raise `versionCode` in `android/app/build.gradle`. Store text and images are in `android/play-store/`.
+- The app is **Point Blank** on the phone and **Point Blank: Ballistics** on Play. Its ID is `com.diagonalwalnut.pointblank`.
+- For every upload, raise `versionCode` by one and `versionName` by a tenth: 1.4 (5), 1.5 (6), 1.6 (7).
+- Name the upload `point-blank-<versionName>-build<versionCode>.aab`, such as `point-blank-1.5-build6.aab`.
+- End the commit message with a line like `Version 1.5 (versionCode 6).`
+
+Store text and images are in `android/play-store/`.
 
 ## Rifles, cartridges and bullets
 
