@@ -8,6 +8,8 @@ const Z=[[4,'Coyote, 4 in'],[6,'Deer, 6 in'],[8,'Deer, 8 in']];
 $('zones').innerHTML=Z.map(([v,t])=>`<button type="button" data-z="${v}">${t}</button>`).join('');
 
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+// Set only inside the Android app; see android/app/src/main/java.
+const native=window.AndroidApp;
 let shot=null,before=null;
 
 // What is on the device: the library, the air, and which rifle and cartridge are in use.
@@ -256,12 +258,14 @@ options('chamberings',Object.keys(DIA));
 $('copy').addEventListener('click',()=>{
   if(!shot)return;const{L,r}=shot,c=cartridge(),made=c.kind==='factory'?c.product&&`Factory, ${c.product}`:[c.charge?c.charge+' gr':'',c.powder].filter(Boolean).join(' ')+(c.brass?`, ${c.brass} brass`:'')+(c.primer?`, ${c.primer} primer`:'');
   const txt=[`${rifle().name}: ${cartridgeLabel(lib,c)}`,...made?[made.replace(/^, /,'')]:[],`${bulletLabel(byId(lib.bullets,c.bulletId))} at ${L.mv} fps, ${L.model} ${L.bc}, sight ${L.sight} in, ${L.alt} ft, ${L.temp}°F`,`Hold dead on to ${shot.max} yd on a ${L.zone} in zone`,`Zero ${Math.round(r.far)} yd, ${shot.hi(shot.hs)} at ${L.si} yd`,'','Yards  Path in  MOA  fps  ft-lb',...rows().map(c=>c.slice(0,5).join('  '))].join('\n');
-  navigator.clipboard.writeText(txt).then(()=>$('copied').textContent='Copied. Paste it in a note or a text.').catch(()=>$('copied').textContent='This browser blocked copying. Press and hold the table to select it.');
+  (native?Promise.resolve(native.copy(txt)):navigator.clipboard.writeText(txt)).then(()=>$('copied').textContent='Copied. Paste it in a note or a text.').catch(()=>$('copied').textContent='This browser blocked copying. Press and hold the table to select it.');
 });
 
 // Backup files are plain JSON. See merge() for what a restore does with what is already here.
 $('backup').addEventListener('click',async()=>{
-  const file=new File([JSON.stringify({app:'mpbr',version:2,...lib},null,2)],'point-blank-backup.json',{type:'application/json'});
+  const name='point-blank-backup.json',data=JSON.stringify({app:'mpbr',version:2,...lib},null,2);
+  if(native){native.save(name,data);return}
+  const file=new File([data],name,{type:'application/json'});
   if(navigator.canShare?.({files:[file]})){
     try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
   }
@@ -285,4 +289,4 @@ $('ckb').innerHTML=[['Hornady 6.5 CM 143 ELD-X','G7',.314,2700,STD,-7.9,-44.5],[
 
 show();save();
 
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!native&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Point Blank</string>
+    <string name="saved">Backup saved</string>
+    <string name="not_saved">The backup could not be saved there</string>
+    <string name="no_files_app">No app here can open or save files</string>
+</resources>

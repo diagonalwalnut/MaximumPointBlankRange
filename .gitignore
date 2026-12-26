@@ -1,0 +1,9 @@
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+# The upload key and its password. This repo is public: never commit these.
+android/keystore.properties
+*.jks
+*.keystore
+release/

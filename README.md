@@ -24,7 +24,27 @@ It has to be served over HTTPS. With GitHub Pages: Settings, Pages, "Deploy from
 - `js/presets.js`: starting rifles, cartridges and bullets. Speeds and sight heights are estimates; everything can be edited in the app.
 - `js/library.js`: how rifles, cartridges and bullets link, allowed range for each number, and restoring from a backup.
 - `js/app.js`: the screen.
-- `sw.js`: offline copy. After changing any app file, run `npm run stamp` so installed copies update.
+- `sw.js`: offline copy for the web version. After changing any app file, run `npm run stamp` so installed copies update.
+
+## Android app
+
+`android/` wraps these same files as a native app, with nothing to host and no permissions. It needs JDK 17 or newer and the Android SDK (platform 36).
+
+```
+cd android
+./gradlew assembleDebug      # an APK to try on a phone
+./gradlew bundleRelease      # app/build/outputs/bundle/release/app-release.aab, for Play
+```
+
+A release build is signed when `android/keystore.properties` exists:
+
+```
+storeFile=../release/upload-key.jks
+keyAlias=upload
+storePassword=...
+```
+
+That file and the key are ignored by git. Keep them private and backed up. For each Play upload, raise `versionCode` in `android/app/build.gradle`. Store text and images are in `android/play-store/`.
 
 ## Rifles, cartridges and bullets
 

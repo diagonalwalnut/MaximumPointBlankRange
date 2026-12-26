@@ -1,0 +1,47 @@
+plugins { id 'com.android.application' version '8.13.2' }
+
+def keys = new Properties()
+def keysFile = rootProject.file('keystore.properties')
+if (keysFile.exists()) keysFile.withInputStream { keys.load(it) }
+
+// The app's own files come from the top of the repo, so web and Android never drift apart.
+def web = tasks.register('copyWebApp', Sync) {
+    from(rootProject.file('..')) { include 'index.html', 'styles.css', 'js/**', 'fonts/**', 'icons/icon.svg' }
+    into layout.buildDirectory.dir('web')
+}
+
+android {
+    namespace 'com.diagonalwalnut.pointblank'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.diagonalwalnut.pointblank' // permanent once uploaded to Play
+        minSdk 26
+        targetSdk 36
+        versionCode 1 // raise by one for every upload
+        versionName '1.0.0'
+    }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('web')
+    signingConfigs {
+        if (keysFile.exists()) upload {
+            storeFile rootProject.file(keys.storeFile)
+            storePassword keys.storePassword
+            keyAlias keys.keyAlias
+            keyPassword keys.storePassword
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.findByName('upload')
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+preBuild.dependsOn web
+
+dependencies { implementation 'androidx.webkit:webkit:1.14.0' }
