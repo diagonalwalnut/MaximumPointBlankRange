@@ -17,7 +17,7 @@
 <div id="bar" hidden></div>
 <header id="top" class="band">
   <h1>Maximum point blank range</h1>
-  <div class="pick"><label for="load">Load</label><select id="load"></select></div>
+  <div class="pick"><div><label for="rifle">Rifle</label><select id="rifle"></select></div><div><label for="cart">Cartridge</label><select id="cart"></select></div></div>
   <div class="hero">
     <div>
       <p class="lead" id="lead">Hold dead on out to</p>
@@ -34,35 +34,40 @@
 <main>
 <section class="band two">
   <div>
-    <h2>Your load</h2>
-    <p class="est" id="est"></p>
-    <form class="form" id="form" novalidate>
-      <div><label for="mv">Muzzle velocity, fps</label><input id="mv" type="number" inputmode="decimal" step="any"></div>
-      <div><label for="wt">Bullet weight, gr</label><input id="wt" type="number" inputmode="decimal" step="any"></div>
-      <div><label for="bc">Ballistic coefficient</label><input id="bc" type="number" inputmode="decimal" step="any"><p class="hint" id="bchint"></p></div>
-      <fieldset><legend>BC type</legend><div class="seg"><label><input type="radio" name="model" id="g1" value="G1"><span>G1</span></label><label><input type="radio" name="model" id="g7" value="G7"><span>G7</span></label></div></fieldset>
-      <div class="wide"><label for="zone">Vital zone, inches across</label>
-        <div class="seg" id="zones" style="margin-bottom:8px"></div>
-        <input id="zone" type="number" inputmode="decimal" step="any"></div>
-      <div><label for="sight">Sight height, in</label><input id="sight" type="number" inputmode="decimal" step="any"><p class="hint">Center of the bore to center of the scope.<span id="sightest" hidden> This one is an estimate, so measure yours.</span></p></div>
-      <div><label for="si">Sight in at, yd</label><input id="si" type="number" inputmode="decimal" step="any"><p class="hint">Where your target will be.</p></div>
-      <div><label for="alt">Altitude, ft</label><input id="alt" type="number" inputmode="decimal" step="any"></div>
-      <div><label for="temp">Temperature, °F</label><input id="temp" type="number" inputmode="text" step="any"></div>
-      <p class="err wide" id="err" role="alert" hidden></p>
-      <div class="wide row">
-        <div><label for="name">Name this load</label><input id="name" type="text" maxlength="60" autocomplete="off"></div>
-        <button class="main" id="save">Save load</button>
-        <button type="button" id="del" hidden>Delete</button>
-        <button type="button" id="undo" hidden>Undo delete</button>
-      </div>
-      <p class="hint wide" id="note" role="status"></p>
+    <form id="form" novalidate>
+      <section class="part">
+        <div class="head"><h2 id="rname"></h2><span><button type="button" id="redit">Edit</button> <button type="button" id="radd">Add rifle</button></span></div>
+        <p id="rinfo"></p>
+        <div class="form" id="rlive"><div><label for="sight">Sight height, in</label><input id="sight" type="number" inputmode="decimal" step="any"><p class="hint">Center of the bore to center of the scope.<span id="sightest" hidden> This one is an estimate, so measure yours.</span></p></div></div>
+      </section>
+      <section class="part">
+        <div class="head"><h2 id="cname"></h2><span><button type="button" id="cedit">Edit</button> <button type="button" id="ccopy">Duplicate</button> <button type="button" id="cadd">Add cartridge</button></span></div>
+        <dl class="spec" id="cinfo"></dl>
+        <div class="form" id="clive"><div><label for="mv">Average muzzle velocity, fps</label><input id="mv" type="number" inputmode="decimal" step="any"></div></div>
+        <p class="est" id="est"></p>
+      </section>
+      <section class="part">
+        <h2>The shot</h2>
+        <div class="form">
+          <div class="wide"><label for="zone">Vital zone, inches across</label>
+            <div class="seg" id="zones" style="margin-bottom:8px"></div>
+            <input id="zone" type="number" inputmode="decimal" step="any"></div>
+          <div><label for="si">Sight in at, yd</label><input id="si" type="number" inputmode="decimal" step="any"><p class="hint">Where your target will be.</p></div>
+          <div></div>
+          <div><label for="alt">Altitude, ft</label><input id="alt" type="number" inputmode="text" step="any"></div>
+          <div><label for="temp">Temperature, °F</label><input id="temp" type="number" inputmode="text" step="any"></div>
+        </div>
+      </section>
+      <p class="err" id="err" role="alert" hidden></p>
+      <p class="hint" id="note" role="status"></p>
+      <button type="button" id="undo" hidden>Undo</button>
     </form>
     <div class="row" style="margin-top:14px">
-      <button type="button" id="backup">Back up loads</button>
-      <button type="button" id="restore">Restore loads</button>
+      <button type="button" id="backup">Back up</button>
+      <button type="button" id="restore">Restore</button>
       <input id="file" type="file" accept=".json,application/json" aria-label="Backup file" hidden>
     </div>
-    <p class="hint">Use a backup file to move saved loads to another device.</p>
+    <p class="hint">Changes save on this device as you make them. Use a backup file to move your rifles, cartridges and bullets to another one.</p>
   </div>
   <div>
     <h2>Drop table</h2>
@@ -93,6 +98,49 @@
   </div>
 </section>
 </main>
+
+<dialog id="rdlg" aria-labelledby="rdt">
+  <form class="form" id="rform" novalidate>
+    <h2 class="wide" id="rdt"></h2>
+    <div><label for="r-chambering">Chambering</label><input id="r-chambering" type="text" maxlength="80" autocomplete="off" list="chamberings"><p class="hint">The rifle shows every cartridge in this chambering.</p></div>
+    <div><label for="r-name">Name</label><input id="r-name" type="text" maxlength="80" autocomplete="off"><p class="hint">Leave blank to use the chambering.</p></div>
+    <div><label for="r-barrel">Barrel length, in (optional)</label><input id="r-barrel" type="number" inputmode="decimal" step="any"></div>
+    <div><label for="r-sight">Sight height, in</label><input id="r-sight" type="number" inputmode="decimal" step="any"></div>
+    <p class="err wide" id="rerr" role="alert" hidden></p>
+    <div class="wide row"><button class="main">Save rifle</button><button type="button" data-close>Cancel</button><button type="button" id="rdel">Delete</button></div>
+  </form>
+</dialog>
+
+<dialog id="cdlg" aria-labelledby="cdt">
+  <form class="form" id="cform" novalidate>
+    <h2 class="wide" id="cdt"></h2>
+    <fieldset class="wide"><legend>Type</legend><div class="seg"><label><input type="radio" name="kind" id="c-factory"><span>Factory</span></label><label><input type="radio" name="kind" id="c-hand"><span>Hand load</span></label></div></fieldset>
+    <div><label for="c-chambering">Chambering</label><input id="c-chambering" type="text" maxlength="80" autocomplete="off" list="chamberings"></div>
+    <div class="wide"><label for="c-bullet">Bullet</label><div class="join"><select id="c-bullet"></select><button type="button" id="b-edit">Edit bullet</button></div><p class="hint" id="b-hint"></p></div>
+    <fieldset class="wide form inset" id="b-box"><legend id="b-title"></legend>
+      <div><label for="b-name">Maker and bullet</label><input id="b-name" type="text" maxlength="80" autocomplete="off"></div>
+      <div><label for="b-wt">Weight, gr</label><input id="b-wt" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="b-dia">Diameter, in</label><input id="b-dia" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="b-bc">Ballistic coefficient</label><input id="b-bc" type="number" inputmode="decimal" step="any"><p class="hint" id="bchint"></p></div>
+      <fieldset><legend>BC type</legend><div class="seg"><label><input type="radio" name="model" id="b-g1"><span>G1</span></label><label><input type="radio" name="model" id="b-g7"><span>G7</span></label></div></fieldset>
+      <p class="hint wide" id="b-used"></p>
+      <div class="wide"><button type="button" id="bdel">Delete bullet</button></div>
+    </fieldset>
+    <div class="wide form" id="c-fbox"><div class="wide"><label for="c-product">Maker and product line (optional)</label><input id="c-product" type="text" maxlength="80" autocomplete="off" list="products"></div></div>
+    <div class="wide form" id="c-hbox">
+      <div><label for="c-powder">Powder</label><input id="c-powder" type="text" maxlength="80" autocomplete="off" list="powders"></div>
+      <div><label for="c-charge">Powder charge, gr</label><input id="c-charge" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="c-brass">Brass</label><input id="c-brass" type="text" maxlength="80" autocomplete="off" list="brasses"></div>
+      <div><label for="c-primer">Primer</label><input id="c-primer" type="text" maxlength="80" autocomplete="off" list="primers"></div>
+      <p class="hint wide">This is a record of your load. The app does not check that a charge is safe.</p>
+    </div>
+    <div><label for="c-mv">Average muzzle velocity, fps</label><input id="c-mv" type="number" inputmode="decimal" step="any"></div>
+    <div><label for="c-name">Nickname (optional)</label><input id="c-name" type="text" maxlength="80" autocomplete="off"></div>
+    <p class="err wide" id="cerr" role="alert" hidden></p>
+    <div class="wide row"><button class="main">Save cartridge</button><button type="button" data-close>Cancel</button><button type="button" id="cdel">Delete</button></div>
+  </form>
+</dialog>
+<datalist id="chamberings"></datalist><datalist id="products"></datalist><datalist id="powders"></datalist><datalist id="brasses"></datalist><datalist id="primers"></datalist>
 
 <script type="module" src="js/app.js"></script>
 </body>
