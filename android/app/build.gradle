@@ -1,49 +1,70 @@
-plugins { id 'com.android.application' version '8.13.2' }
+apply plugin: 'com.android.application'
 
-def keys = new Properties()
-// The upload key stays outside the repo. Point KEYSTORE_PROPERTIES at a file with storeFile (relative to itself),
-// storePassword, keyAlias and keyPassword, or put android/keystore.properties in place.
-def keysFile = System.getenv('KEYSTORE_PROPERTIES') ? file(System.getenv('KEYSTORE_PROPERTIES')) : rootProject.file('keystore.properties')
-if (keysFile.exists()) keysFile.withInputStream { keys.load(it) }
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
-// The app's own files come from the top of the repo, so web and Android never drift apart.
-def web = tasks.register('copyWebApp', Sync) {
-    from(rootProject.file('..')) { include 'index.html', 'styles.css', 'js/**', 'fonts/**', 'icons/icon.svg' }
-    into layout.buildDirectory.dir('web')
-}
+// The upload key stays outside the repository. Point KEYSTORE_PROPERTIES at a file with
+// storeFile, storePassword, keyAlias and keyPassword, or put android/keystore.properties in place.
+def keyFile = System.getenv('KEYSTORE_PROPERTIES') ? file(System.getenv('KEYSTORE_PROPERTIES')) : rootProject.file('keystore.properties')
+def key = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
 
 android {
-    namespace 'com.diagonalwalnut.pointblank'
-    compileSdk 36
+    namespace = "com.diagonalwalnut.pointblank"
+    compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId 'com.diagonalwalnut.pointblank' // permanent once uploaded to Play
-        minSdk 26
-        targetSdk 36
-        versionCode 6 // raise by one for every upload
-        versionName '1.5' // 1.0, 1.1, 1.2 ... in step with versionCode
+        applicationId "com.diagonalwalnut.pointblank"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode 5
+        versionName "1.4"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
     }
-    sourceSets.main.assets.srcDir layout.buildDirectory.dir('web')
     signingConfigs {
-        if (keysFile.exists()) upload {
-            storeFile new File(keysFile.parentFile, keys.storeFile)
-            storePassword keys.storePassword
-            keyAlias keys.keyAlias
-            keyPassword keys.keyPassword
+        if (key.storeFile) {
+            upload {
+                storeFile new File(keyFile.parentFile, key.storeFile)
+                storePassword key.storePassword
+                keyAlias key.keyAlias
+                keyPassword key.keyPassword
+            }
         }
     }
     buildTypes {
         release {
-            minifyEnabled true
-            shrinkResources true
+            if (key.storeFile) signingConfig signingConfigs.upload
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.findByName('upload')
         }
     }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
 }
-preBuild.dependsOn web
 
-dependencies { implementation 'androidx.webkit:webkit:1.14.0' }
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

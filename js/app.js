@@ -1,69 +1,44 @@
 import {air, fly, at, mpbr, zeroAt} from './ballistics.js';
-import {seed} from './presets.js';
-import {LIM, DIA, inRange, diameter, fits, cartridgesFor, byId, bulletLabel, cartridgeLabel, newId, solverLoad, clean, merge, fromFlatLoads} from './library.js';
+import {LIM, N, DAY, AMMO, TEXT, ok, clean, newId, today, setVelocity, useVelocity, shotStats, parseShots, taken, freeName, merge} from './loads.js';
+import {UPDATE_URL, calName, good, combine, coefficient, label, search} from './bullets.js';
+import {store, native} from './store.js';
 
 const $=i=>document.getElementById(i);
 const nf=(x,d=0)=>(x<0&&+Math.abs(x).toFixed(d)?'−':'')+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+// Text from saved files and downloaded lists only ever goes into the page as text.
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(k=>k!=null&&k!==false));return e}
+const button=(text,onclick,props)=>el('button',{type:'button',textContent:text,onclick,...props});
 const Z=[[4,'Coyote, 4 in'],[6,'Deer, 6 in'],[8,'Deer, 8 in']];
-$('zones').innerHTML=Z.map(([v,t])=>`<button type="button" data-z="${v}">${t}</button>`).join('');
+$('zones').append(...Z.map(([v,t])=>button(t,null,{value:v})));
 
-const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
-// Set only inside the Android app; see android/app/src/main/java.
-const native=window.AndroidApp;
-let shot=null,before=null;
+let mine=[],own=[],sel=null,shot=null,shipped={version:0,bullets:[]},library=shipped;
 
-// What is on the device: the library, the air, and which rifle and cartridge are in use.
-const seen=LS.get('mpbr.lib',null),old=seen?null:LS.get('mpbr.last',null)?.vals;
-let lib=clean(seen??seed()),use={rifle:null,cart:{},alt:750,temp:50,...seen?.use};
-if(!use.cart||typeof use.cart!=='object')use.cart={};
-if(old)for(const k of ['alt','temp'])if(old[k]!==''&&inRange(k,Number(old[k])))use[k]=Number(old[k]);
-for(const [k,v] of [['alt',750],['temp',50]])if(!inRange(k,use[k]))use[k]=v;
-const save=()=>LS.set('mpbr.lib',{version:2,...lib,use});
-if(!seen){const m=fromFlatLoads(lib,LS.get('mpbr.loads',[]));lib=m.lib;if(m.last){use.rifle=m.last.rifle;use.cart[m.last.rifle]=m.last.cartridge}}
-
-const rifle=()=>byId(lib.rifles,use.rifle)??lib.rifles[0]??null;
-const cartridge=()=>{const r=rifle(),cs=cartridgesFor(lib,r);return byId(cs,use.cart[r?.id])??cs[0]??null};
-// The boxes on the main screen, and the record each one writes to.
-const LIVE={mv:cartridge,sight:rifle,zone:rifle,si:rifle,alt:()=>use,temp:()=>use},N=Object.keys(LIVE);
-const number=id=>$(id).value.trim()===''?NaN:Number($(id).value);
-const limits=k=>{const[a,b,t]=LIM[k],d=x=>(String(x).split('.')[1]||'').length;return`${t} should be between ${nf(a,d(a))} and ${nf(b,d(b))}.`};
-const byLabel=(a,b)=>a[1].localeCompare(b[1],'en',{numeric:true});
-function group(s,label,pairs){if(!pairs.length)return;const g=document.createElement('optgroup');g.label=label;pairs.forEach(([v,t])=>g.append(new Option(t,v)));s.append(g)}
-function options(id,list){$(id).replaceChildren(...[...new Set(list.filter(Boolean))].sort().map(v=>new Option(v,v)))}
-
-// Fill the screen from the records in use.
-function show(){
-  const r=rifle(),c=cartridge(),cs=cartridgesFor(lib,r);
-  $('rifle').replaceChildren(...lib.rifles.map(r=>[r.id,r.name.toLowerCase().includes(r.chambering.toLowerCase())||r.chambering.toLowerCase().startsWith(r.name.toLowerCase())?r.name:`${r.name}, ${r.chambering}`]).sort(byLabel).map(([v,t])=>new Option(t,v)));
-  $('rifle').disabled=!r;if(r)$('rifle').value=r.id;else $('rifle').append(new Option('No rifles yet',''));
-  $('cart').replaceChildren();
-  for(const [kind,label] of [['factory','Factory'],['hand','Hand loads']])group($('cart'),label,cs.filter(c=>c.kind===kind).map(c=>[c.id,cartridgeLabel(lib,c)]).sort(byLabel));
-  $('cart').disabled=!c;if(c)$('cart').value=c.id;else $('cart').append(new Option('No cartridges yet',''));
-  $('rname').textContent=r?r.name:'Add a rifle to start';
-  $('rinfo').textContent=r?[r.chambering!==r.name&&r.chambering,r.barrel?`${r.barrel} in barrel`:''].filter(Boolean).join(', '):'';
-  $('cname').textContent=c?cartridgeLabel(lib,c):'No cartridge yet';
-  const b=c&&byId(lib.bullets,c.bulletId);
-  const spec=c?[['Type',c.kind==='factory'?'Factory':'Hand load'],r.chambering!==c.chambering&&['Chambering',c.chambering],['Bullet',`${bulletLabel(b)}, ${b.model} ${b.bc}`],
-    ...c.kind==='factory'?[c.product&&['Product',c.product]]:[['Powder',[c.charge?c.charge+' gr':'',c.powder].filter(Boolean).join(' ')||'Not filled in'],['Brass',c.brass||'Not filled in'],['Primer',c.primer||'Not filled in']]].filter(Boolean):[];
-  $('cinfo').replaceChildren(...spec.flatMap(([t,d])=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=t;b.textContent=d;return[a,b]}));
-  $('redit').hidden=$('rlive').hidden=!r;$('cadd').hidden=!r;$('cedit').hidden=$('ccopy').hidden=$('clive').hidden=!c;
-  for(const k of N){const o=LIVE[k]();$(k).value=o?.[k]??'';$(k).disabled=!o}
-  calc();
+const saved=id=>mine.find(l=>l.id===id);
+const num=id=>$(id).value.trim()===''?NaN:Number($(id).value);
+const read=()=>({model:$('g7').checked?'G7':'G1',...Object.fromEntries(N.map(k=>[k,num(k)]))});
+function put(l){for(const k of AMMO)$(k).value=l[k]??'';$(l.model==='G7'?'g7':'g1').checked=true}
+const rangeError=k=>{const[a,b,t]=LIM[k];return `${t} should be between ${nf(a,a%1?2:0)} and ${nf(b,b%1?1:0)}.`};
+const byName=()=>mine.slice().sort((a,b)=>a.name.localeCompare(b.name));
+// The calculator needs saved ammo. With none it asks for some instead of showing numbers.
+function menu(){
+  const s=$('load');s.replaceChildren(...byName().map(l=>new Option(l.name,l.id)));
+  if(!saved(sel)){sel=byName()[0]?.id??null;if(sel)put(saved(sel))}
+  if(sel)s.value=sel;else{shot=null;$('bar').hidden=true}
+  $('calc').classList.toggle('none',!sel);$('top').classList.toggle('none',!sel);
 }
 
 function calc(){
-  const r0=rifle(),c=cartridge(),v=Object.fromEntries(N.map(k=>[k,number(k)])),bad=N.filter(k=>LIVE[k]()&&!inRange(k,v[k]));
+  if(!saved(sel))return;
+  const L=read(),bad=N.filter(k=>!(L[k]>=LIM[k][0]&&L[k]<=LIM[k][1]));
   N.forEach(k=>$(k).setAttribute('aria-invalid',bad.includes(k)));
-  $('err').hidden=!bad.length;if(bad.length)$('err').textContent=limits(bad[0]);
-  document.querySelectorAll('#zones button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.z===v.zone);b.disabled=!r0});
-  const est=c?.est&&v.mv===c.est.mv;
-  $('est').hidden=!est;if(est)$('est').textContent=`${nf(c.est.mv)} fps is an estimate. Type in what your chronograph shows. ${c.est.why}`;
-  $('sightest').hidden=!(r0?.sightEst!=null&&v.sight===r0.sightEst);
-  if(bad.length||!c){
-    const say=bad.length?'Fix the marked box':r0?'Add a cartridge for this rifle':'Add a rifle';
-    shot=null;$('lead').textContent=say+' to see';$('big').textContent='–';$('fig').replaceChildren();$('tb').replaceChildren();$('chart').replaceChildren();$('read').textContent='';$('bar').textContent=say;return;
-  }
-  const L=solverLoad(lib,r0,c,use);
+  $('err').hidden=!bad.length;
+  if(bad.length)$('err').textContent=rangeError(bad[0]);
+  $('bchint').textContent=L.model==='G7'&&L.bc>.45?'That is high for a G7 number. Is it G1?':L.model==='G1'&&L.bc>.8?'That is very high for a G1 number.':'Match the number to its type.';
+  document.querySelectorAll('#zones button').forEach(b=>b.setAttribute('aria-pressed',+b.value===L.zone));
+  const mineNow=saved(sel);
+  $('est').hidden=mineNow.src!=='estimated';
+  $('dirty').hidden=!(mineNow.model!==L.model||AMMO.some(k=>mineNow[k]!==L[k]));
+  if(bad.length){shot=null;$('lead').textContent='Fix the marked box to see';$('big').textContent='–';$('fig').replaceChildren();$('tb').replaceChildren();$('chart').replaceChildren();$('bar').textContent='Fix the marked box';return}
   const r=mpbr(L),end=Math.max(500,Math.ceil(r.max*1.25),Math.ceil(L.si)+1),full=fly(L,r.angle,end);
   shot={L,r,full,max:Math.floor(r.max)};
   const e=yd=>L.wt*at(full.v,yd)**2/450437,hs=at(full.h,L.si),reach=L.si<full.h.length-1;
@@ -117,176 +92,345 @@ function hover(ev){
   $('read').textContent=`At ${d} yd: ${shot.hi(h)}, ${nf(shot.full.v[d])} fps, ${nf(shot.e(d))} ft-lb`;
 }
 $('chart').addEventListener('pointermove',hover);$('chart').addEventListener('pointerdown',hover);
-const ro=new ResizeObserver(draw);ro.observe($('chart'));
-const io=new IntersectionObserver(([e])=>{$('bar').hidden=e.isIntersecting||e.boundingClientRect.top>0});io.observe($('big'));
+new ResizeObserver(draw).observe($('chart'));
+new IntersectionObserver(([e])=>{$('bar').hidden=!sel||$('calc').hidden||e.isIntersecting||e.boundingClientRect.top>0}).observe($('big'));
 
-const say=t=>{$('note').textContent=t};
-function commit(text){ // after any change to the library
-  const ok=save();show();
-  if(ok)navigator.storage?.persist?.().catch(()=>{});
-  say(ok?text:'This device would not save that. It will be gone when you close the app.');
-}
-const settle=()=>{before=null;$('undo').hidden=true};
-$('rifle').addEventListener('change',e=>{use.rifle=e.target.value;save();show()});
-$('cart').addEventListener('change',e=>{const r=rifle();use.rifle=r.id;use.cart[r.id]=e.target.value;save();show()});
-function live(k){
-  const v=number(k),o=LIVE[k]();
-  if(o&&inRange(k,v)&&o[k]!==v){o[k]=v;settle();say(save()?'':'This device would not save that. It will be gone when you close the app.')}
-  calc();
-}
-N.forEach(k=>$(k).addEventListener('input',()=>live(k)));
+// What was on screen, so the app reopens where you left it.
+const keep=()=>store.set('mpbr.last',{sel,model:read().model,vals:Object.fromEntries(N.map(k=>[k,$(k).value]))});
+function choose(id){sel=id;put(saved(id));$('note').textContent='';menu();calc();keep()}
+$('load').addEventListener('change',e=>choose(e.target.value));
+$('form').addEventListener('input',()=>{calc();keep()});
 $('form').addEventListener('submit',e=>e.preventDefault());
-$('zones').addEventListener('click',e=>{const z=e.target.dataset.z;if(z){$('zone').value=z;live('zone')}});
+$('zones').addEventListener('click',e=>{const z=e.target.value;if(z){$('zone').value=z;calc();keep()}});
 
-// Deleting keeps a copy of the library until the next change.
-function remove(kind,id,text){
-  before=JSON.stringify({lib,use});lib[kind]=lib[kind].filter(x=>x.id!==id);commit(text);$('undo').hidden=false;
-}
-$('undo').addEventListener('click',()=>{if(!before)return;({lib,use}=JSON.parse(before));settle();commit('It is back.')});
-
-// Shared by both dialogs.
-document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
-function complain(box,id,text){
-  $(box).closest('form').querySelectorAll('[aria-invalid=true]').forEach(x=>x.removeAttribute('aria-invalid'));
-  $(box).hidden=!text;$(box).textContent=text||'';if(id){$(id).setAttribute('aria-invalid',true);$(id).focus()}
-  return false;
-}
-// Check number boxes: [box id, limit name, may be blank].
-function check(box,list){
-  for(const[id,k,blank]of list){
-    if(blank&&$(id).value.trim()===''&&!$(id).validity.badInput)continue;
-    if(!inRange(k,number(id)))return complain(box,id,limits(k));
+/* Screens */
+function show(screen){
+  for(const id of ['calc','ammo','learn']){
+    $(id).hidden=id!==screen;
+    if(id===screen)$('tab-'+id).setAttribute('aria-current','page');else $('tab-'+id).removeAttribute('aria-current');
   }
-  return true;
+  $('top').classList.toggle('plain',screen!=='calc');
+  if(screen!=='calc')$('bar').hidden=true;
+  if(screen==='ammo')list();
+  if(screen==='calc')calc();
+  scrollTo(0,0);
 }
-const text=id=>$(id).value.trim(),orNull=id=>$(id).value.trim()===''?null:Number($(id).value);
+for(const id of ['calc','ammo','learn'])$('tab-'+id).onclick=()=>show(id);
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 
-// Rifle dialog.
-let editing=null;
-function openRifle(r){
-  editing=r;complain('rerr');
-  $('rdt').textContent=r?'Edit rifle':'Add a rifle';
-  $('r-chambering').value=r?.chambering??'';$('r-name').value=r?.name??'';$('r-barrel').value=r?.barrel??'';$('r-sight').value=r?.sight??1.5;
-  $('rdel').hidden=!r;$('rdlg').showModal();
+/* Saving */
+const say=text=>{$('note').textContent=$('ammonote').textContent=text};
+async function commit(done){
+  const fine=await store.set('mpbr.loads',mine);
+  if(fine)navigator.storage?.persist?.().catch(()=>{});
+  menu();list();calc();keep();
+  say(fine?done:'This device would not save it. Copy the range card instead.');
 }
-$('radd').addEventListener('click',()=>openRifle(null));$('redit').addEventListener('click',()=>openRifle(rifle()));
-$('rform').addEventListener('submit',e=>{
-  e.preventDefault();
-  if(!/[a-z0-9]/i.test(text('r-chambering')))return complain('rerr','r-chambering','Fill in the chambering, such as .308 Win.');
-  if(!check('rerr',[['r-barrel','barrel',true],['r-sight','sight']]))return;
-  const chambering=text('r-chambering'),old=editing?.chambering;
-  const o={name:text('r-name')||chambering,chambering,barrel:orNull('r-barrel'),sight:number('r-sight')};
-  let r=editing;if(r)Object.assign(r,o);else lib.rifles.push(r={id:newId('r'),...o,zone:6,si:100,sightEst:1.5});
-  use.rifle=r.id;settle();$('rdlg').close();
-  const left=old?lib.cartridges.filter(c=>fits({chambering:old},c)&&!lib.rifles.some(r=>fits(r,c))).length:0;
-  commit(`Saved ${r.name}.`+(left?` ${left} ${old} ${left===1?'cartridge is':'cartridges are'} kept, but no rifle here shows ${left===1?'it':'them'} now.`:''));
-});
-$('rdel').addEventListener('click',()=>{const r=editing;$('rdlg').close();remove('rifles',r.id,`Deleted ${r.name}. Its cartridges are kept for any rifle in ${r.chambering}.`)});
 
-// Cartridge dialog, with the bullet editor inside it.
-let bulletOpen=false;
-const NEW='new';
-function openCartridge(c,copy){
-  editing=copy?null:c;const r=rifle(),d=c??{chambering:r.chambering,kind:'factory',mv:''};
-  complain('cerr');editEst=c?.est??null;
-  $('cdt').textContent=copy?'Duplicate cartridge':c?'Edit cartridge':'Add a cartridge';
-  $(d.kind==='factory'?'c-factory':'c-hand').checked=true;
-  for(const k of ['chambering','product','powder','charge','brass','primer','mv','name'])$('c-'+k).value=d[k]??'';
-  if(copy)$('c-name').value='';
-  options('products',lib.cartridges.map(c=>c.product));options('powders',lib.cartridges.map(c=>c.powder));options('brasses',lib.cartridges.map(c=>c.brass));options('primers',lib.cartridges.map(c=>c.primer));
-  bulletMenu(c?.bulletId??'');pickBullet(false);kind();
-  $('cdel').hidden=!editing;$('cdlg').showModal();
+/* Undo for anything that removes or replaces saved ammo */
+let gone=null,toastTimer;
+function toast(text,entry){
+  gone=entry;$('toasttext').textContent=text;$('toast').hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,8000);
 }
-let editEst=null;
-const kind=()=>{const f=$('c-factory').checked;$('c-fbox').hidden=!f;$('c-hbox').hidden=f};
-$('c-factory').addEventListener('change',kind);$('c-hand').addEventListener('change',kind);
-function bulletMenu(want){
-  const s=$('c-bullet'),dia=diameter(text('c-chambering')),pair=b=>[b.id,bulletLabel(b)+(dia==null&&b.dia?`, ${b.dia.toFixed(3).slice(1)}`:'')];
-  const fit=lib.bullets.filter(b=>dia==null||b.dia===dia||b.dia==null),rest=lib.bullets.filter(b=>!fit.includes(b));
-  s.replaceChildren(new Option('Choose a bullet',''),new Option('New bullet…',NEW));
-  group(s,dia==null?'Your bullets':`Fits ${text('c-chambering')}`,fit.map(pair).sort(byLabel));
-  group(s,'Other diameters',rest.map(b=>[b.id,`${bulletLabel(b)}, ${b.dia.toFixed(3).slice(1)}`]).sort(byLabel));
-  s.value=want;
+$('undo').onclick=()=>{
+  if(!gone)return;const back={...gone,name:freeName(mine,gone.name,gone.id)};gone=null;mine.push(back);$('toast').hidden=true;
+  commit(`${back.name} is back.`);
+};
+function remove(l){
+  mine=mine.filter(m=>m.id!==l.id);
+  commit('');toast(`Deleted ${l.name}.`,l);
 }
-function pickBullet(open){
-  const id=$('c-bullet').value,b=byId(lib.bullets,id);bulletOpen=id===NEW||(open&&!!b);
-  $('b-box').hidden=!bulletOpen;$('b-edit').hidden=!b||bulletOpen;
-  const dia=diameter(text('c-chambering'));
-  $('b-hint').textContent=b?[`${b.model} ${b.bc}`,b.dia&&dia&&b.dia!==dia?`This bullet is ${b.dia} in. ${text('c-chambering')} takes ${dia} in.`:''].filter(Boolean).join('. '):'';
-  if(!bulletOpen)return;
-  $('b-title').textContent=b?'Edit bullet':'New bullet';
-  $('b-name').value=b?.name??'';$('b-wt').value=b?.wt??'';$('b-dia').value=b?b.dia??'':dia??'';$('b-bc').value=b?.bc??'';$(b?.model==='G7'?'b-g7':'b-g1').checked=true;
-  const n=b?lib.cartridges.filter(c=>c.bulletId===b.id&&c!==editing).length:0;
-  $('b-used').textContent=n?`${n} other ${n===1?'cartridge uses':'cartridges use'} this bullet and will change too.`:'';
-  $('bdel').hidden=!b||n>0||editing?.bulletId===b.id;
-  bcHint();
+
+/* My ammo list */
+const when=d=>d?new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
+const how=v=>`${v.src}${v.date?' '+when(v.date):''}`;
+const signature=()=>JSON.stringify([mine,own]);
+let backedUp=null;
+function list(){
+  $('list').replaceChildren(...byName().map(l=>el('li',{},
+    button('',()=>{choose(l.id);show('calc')},{className:'use'}),
+    el('div',{className:'row'},
+      button('Update velocity',()=>openVelocity(l.id),{className:'main'}),
+      button('Edit',()=>openEditor(l,l.id)),
+      button('Copy',()=>openEditor({...l,name:l.autoName?'':`${l.name} copy`,history:[]})),
+      button('Delete',()=>remove(l)))
+  )));
+  byName().forEach((l,i)=>$('list').children[i].firstChild.append(
+    el('b',{textContent:l.name}),
+    el('span',{textContent:`${nf(l.mv)} fps, ${how(l)}`}),
+    el('span',{textContent:[`${l.wt} gr, ${l.model} ${l.bc}`,l.rifle,l.kind].filter(Boolean).join(' · ')})
+  ));
+  if(!mine.length)$('list').append(el('li',{textContent:'Nothing saved yet. Add ammo to get started.'}));
+  $('backupdue').hidden=!mine.length||backedUp===signature();
 }
-function bcHint(){const g7=$('b-g7').checked,bc=number('b-bc');$('bchint').textContent=g7&&bc>.45?'That is high for a G7 number. Is it G1?':!g7&&bc>.8?'That is very high for a G1 number.':'Match the number to its type.'}
-['b-bc','b-g1','b-g7'].forEach(i=>$(i).addEventListener('input',bcHint));
-$('bdel').addEventListener('click',()=>{ // only offered when no cartridge uses it
-  lib.bullets=lib.bullets.filter(b=>b.id!==$('c-bullet').value);settle();save();bulletMenu('');pickBullet(false);$('c-bullet').focus();
-});
-$('c-bullet').addEventListener('change',()=>pickBullet(false));
-$('b-edit').addEventListener('click',()=>{pickBullet(true);$('b-name').focus()});
-$('c-chambering').addEventListener('change',()=>{const had=$('c-bullet').value;bulletMenu(had);if(!bulletOpen)pickBullet(false);else if(had===NEW)$('b-dia').value=diameter(text('c-chambering'))??''});
-$('cadd').addEventListener('click',()=>openCartridge(null));$('cedit').addEventListener('click',()=>openCartridge(cartridge()));$('ccopy').addEventListener('click',()=>openCartridge(cartridge(),true));
-$('cform').addEventListener('submit',e=>{
-  e.preventDefault();
-  if(!/[a-z0-9]/i.test(text('c-chambering')))return complain('cerr','c-chambering','Fill in the chambering, such as .308 Win.');
-  let id=$('c-bullet').value;if(!id)return complain('cerr','c-bullet','Choose a bullet, or add a new one.');
-  if(bulletOpen){
-    if(!text('b-name'))return complain('cerr','b-name','Fill in the bullet’s maker and name.');
-    if(!check('cerr',[['b-wt','wt'],['b-dia','dia',true],['b-bc','bc']]))return;
+$('add').onclick=$('first').onclick=()=>openEditor({});
+
+/* Add and edit */
+const DEFAULTS={zone:6,sight:1.5,si:100};
+const FIELDS=['wt','bc','mv','sight','zone','si'],NOTES=Object.keys(TEXT);
+let editing=null,bullet=null,autoBc=false,draft=null;
+const bulletById=id=>library.bullets.find(b=>b.id===id);
+
+function openEditor(from,id){
+  editing=id??null;draft=from;autoBc=false;
+  bullet=bulletById(from.bulletId)??null;
+  $('etitle').textContent=id?'Edit ammo':'Add ammo';
+  for(const k of FIELDS)$('e-'+k).value=from[k]??DEFAULTS[k]??'';
+  for(const k of NOTES)$('e-'+k).value=from[k]??'';
+  $(from.model==='G7'?'e-g7':'e-g1').checked=true;
+  $('e-name').value=from.autoName?'':from.name??'';
+  $('e-measured').checked=from.src==='measured';
+  $('more').open=['powder','charge','primer','brass','oal','notes'].some(k=>from[k]);
+  $('q').value='';$('eerr').hidden=$('dupe').hidden=$('approx').hidden=true;$('esave').hidden=false;
+  const cals=[...new Set(library.bullets.map(b=>b.diameter_in))].sort((a,b)=>a-b);
+  $('cal').replaceChildren(new Option('Any',''),...cals.map(d=>new Option(calName(d),d)));
+  picked();hits();$('editor').showModal();$('editor').scrollTop=0;
+}
+function picked(){
+  const text=bullet?label(bullet):'';
+  $('picked').hidden=!bullet;$('picked').textContent=bullet?`Chosen: ${text}`:'';
+  $('ownname').hidden=!!bullet;
+}
+function pick(b){
+  bullet=b.mine?null:b;autoBc=!b.mine;
+  $('e-wt').value=b.weight_gr;
+  if(b.mine){$('e-bc').value=b.bc.g7??b.bc.g1;$(b.bc.g7?'e-g7':'e-g1').checked=true;$('e-bulletName').value=b.name;$('approx').hidden=true}
+  else{$('e-bulletName').value='';fillBc()}
+  $('q').value='';picked();hits();
+}
+function fillBc(){
+  if(!bullet||!autoBc)return;
+  const c=coefficient(bullet,num('e-mv'));
+  $('e-bc').value=c.bc;$(c.model==='G7'?'e-g7':'e-g1').checked=true;
+  $('approx').hidden=!c.approx;
+}
+function hits(){
+  const q=$('q').value.trim(),d=Number($('cal').value)||null;
+  const mineHits=search(own.map(b=>({...b,mine:true})),q,null);
+  const found=q||d?search(library.bullets,q,d):[];
+  const all=[...mineHits,...found];
+  $('hits').replaceChildren(...all.slice(0,40).map(b=>el('li',{},
+    button('',()=>pick(b),{className:'hit'}),
+    b.mine&&button('Remove',()=>{own=own.filter(o=>o.id!==b.id);store.set('mpbr.bullets',own);hits()},{ariaLabel:`Remove ${b.name} from my bullets`})
+  )));
+  all.slice(0,40).forEach((b,i)=>$('hits').children[i].firstChild.append(
+    b.mine?`${b.weight_gr} gr ${b.name}`:label(b),
+    el('small',{textContent:`${b.mine?'My bullet':calName(b.diameter_in)} · ${b.bc.g7?`G7 ${b.bc.g7}`:`G1 ${b.bc.g1}`}`})
+  ));
+  $('hitnote').textContent=all.length>40?`${all.length} match. Type more to narrow it.`:(q||d)&&!all.length?'No match. Type its weight and ballistic coefficient below.':'Not listed? Type its weight and ballistic coefficient below.';
+}
+$('q').addEventListener('input',hits);$('cal').addEventListener('change',hits);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('q').blur()}});
+$('e-mv').addEventListener('input',fillBc);
+for(const id of ['e-bc','e-g1','e-g7'])$(id).addEventListener('input',()=>{autoBc=false;$('approx').hidden=true});
+$('eform').addEventListener('input',()=>{$('dupe').hidden=true;$('esave').hidden=false});
+
+function entry(){
+  const vals=Object.fromEntries(FIELDS.map(k=>[k,num('e-'+k)]));
+  const bad=['wt','bc','mv','sight','zone','si'].find(k=>!(vals[k]>=LIM[k][0]&&vals[k]<=LIM[k][1]));
+  if(bad){$('eerr').textContent=rangeError(bad);$('eerr').hidden=false;$('e-'+bad).focus();return null}
+  $('eerr').hidden=true;
+  const l={model:$('e-g7').checked?'G7':'G1',...vals};
+  for(const k of NOTES){const v=$('e-'+k).value.trim();if(v)l[k]=v}
+  if(bullet){l.bulletName=label(bullet);l.bulletId=bullet.id}
+  return l;
+}
+async function save(choice){
+  const l=entry();if(!l)return;
+  const old=editing&&saved(editing),id=editing??newId();
+  const typed=$('e-name').value.trim(),src=$('e-measured').checked?'measured':'estimated';
+  let name=typed||`${l.bulletName??`${l.wt} gr ${l.model} ${l.bc}`}, ${nf(l.mv)} fps`;
+  const other=taken(mine,name,id);
+  if(other&&typed&&choice!=='both'&&choice!=='replace'){
+    $('dupetext').textContent=`You already have ammo named ${other.name}.`;$('dupe').hidden=false;$('esave').hidden=true;$('dupe').scrollIntoView({block:'nearest'});return;
   }
-  const factory=$('c-factory').checked;
-  if(!check('cerr',[...factory?[]:[['c-charge','charge',true]],['c-mv','mv']]))return;
-  if(bulletOpen){
-    const o={name:text('b-name'),dia:orNull('b-dia'),wt:number('b-wt'),model:$('b-g7').checked?'G7':'G1',bc:number('b-bc')};
-    if(id===NEW)lib.bullets.push({id:id=newId('b'),...o});else Object.assign(byId(lib.bullets,id),o);
+  if(other&&choice!=='replace')name=freeName(mine,name,id);
+  // A changed velocity goes through the history. So does anything carried over from a copy.
+  let base=old??{id,history:draft.history??[],mv:l.mv,src,date:today(),shots:draft.shots};
+  if(base.mv!==l.mv)base=setVelocity(base,{mv:l.mv,src,date:today()});
+  else if(base.src!==src)base={...base,src,date:today()};
+  const next={...base,...l,id,name,autoName:!typed};
+  if(typed)delete next.autoName;
+  for(const k of [...NOTES,'bulletId'])if(!(k in l))delete next[k];
+  if(other&&choice==='replace')mine=mine.filter(m=>m.id!==other.id);
+  mine=old?mine.map(m=>m.id===id?next:m):[...mine,next];
+  // A bullet typed in by name is remembered, so it only has to be typed once.
+  if(!bullet&&l.bulletName&&l.bulletName!==draft.bulletName){
+    const b={id:newId(),name:l.bulletName,weight_gr:l.wt,bc:{[l.model.toLowerCase()]:l.bc}};
+    own=[...own.filter(o=>o.name.toLowerCase()!==b.name.toLowerCase()||o.weight_gr!==b.weight_gr),b];
+    await store.set('mpbr.bullets',own);
   }
-  const o={name:text('c-name'),chambering:text('c-chambering'),bulletId:id,kind:factory?'factory':'hand',product:text('c-product'),powder:text('c-powder'),charge:inRange('charge',orNull('c-charge'))?orNull('c-charge'):null,brass:text('c-brass'),primer:text('c-primer'),mv:number('c-mv')};
-  o.est=editEst&&editEst.mv===o.mv?editEst:null;
-  let c=editing;if(c)Object.assign(c,o);else lib.cartridges.push(c={id:newId('c'),...o});
-  const r=[rifle(),...lib.rifles].find(r=>fits(r,c));
-  if(r){use.rifle=r.id;use.cart[r.id]=c.id}
-  settle();$('cdlg').close();
-  commit(`Saved ${cartridgeLabel(lib,c)}.`+(r?'':` Add a rifle in ${c.chambering} to use it.`));
-});
-$('cdel').addEventListener('click',()=>{const c=editing;$('cdlg').close();remove('cartridges',c.id,`Deleted ${cartridgeLabel(lib,c)}.`)});
-options('chamberings',Object.keys(DIA));
+  $('editor').close();
+  if(!old||sel===id){sel=id;put(next)}
+  await commit(`Saved ${name}.`);
+  if(other&&choice==='replace')toast(`Replaced ${other.name}.`,other);
+}
+$('eform').addEventListener('submit',e=>{e.preventDefault();save()});
+$('keepboth').onclick=()=>save('both');
+$('replace').onclick=()=>save('replace');
 
-$('copy').addEventListener('click',()=>{
-  if(!shot)return;const{L,r}=shot,c=cartridge(),made=c.kind==='factory'?c.product&&`Factory, ${c.product}`:[c.charge?c.charge+' gr':'',c.powder].filter(Boolean).join(' ')+(c.brass?`, ${c.brass} brass`:'')+(c.primer?`, ${c.primer} primer`:'');
-  const txt=[`${rifle().name}: ${cartridgeLabel(lib,c)}`,...made?[made.replace(/^, /,'')]:[],`${bulletLabel(byId(lib.bullets,c.bulletId))} at ${L.mv} fps, ${L.model} ${L.bc}, sight ${L.sight} in, ${L.alt} ft, ${L.temp}°F`,`Hold dead on to ${shot.max} yd on a ${L.zone} in zone`,`Zero ${Math.round(r.far)} yd, ${shot.hi(shot.hs)} at ${L.si} yd`,'','Yards  Path in  MOA  fps  ft-lb',...rows().map(c=>c.slice(0,5).join('  '))].join('\n');
-  (native?Promise.resolve(native.copy(txt)):navigator.clipboard.writeText(txt)).then(()=>$('copied').textContent='Copied. Paste it in a note or a text.').catch(()=>$('copied').textContent='This browser blocked copying. Press and hold the table to select it.');
+/* Buttons on the Calculator */
+$('saveas').onclick=()=>{
+  const from=saved(sel);
+  openEditor({...from,...read(),name:'',autoName:false,history:[],shots:undefined});
+};
+$('edit').onclick=()=>openEditor(saved(sel),sel);
+$('velocity').onclick=()=>openVelocity(sel);
+$('revert').onclick=()=>{put(saved(sel));calc();keep()};
+$('savechanges').onclick=()=>{
+  const l=saved(sel),now=read();if(!l||!shot){say('Fix the marked box first.');return}
+  let next=now.mv===l.mv?l:setVelocity(l,{mv:now.mv,src:'estimated',date:today()});
+  next={...next,model:now.model,...Object.fromEntries(AMMO.map(k=>[k,now[k]]))};
+  // Once the numbers no longer match the library bullet, stop treating them as its own.
+  if(now.wt!==l.wt||now.bc!==l.bc||now.model!==l.model)delete next.bulletId;
+  mine=mine.map(m=>m.id===l.id?next:m);commit(`Saved ${l.name}.`);
+};
+
+/* Update velocity */
+let target=null;
+function openVelocity(id){
+  target=id;const l=saved(id);
+  $('vname').textContent=`${l.name}. Now ${nf(l.mv)} fps, ${how(l)}.`;
+  $('v-mv').value=$('v-shots').value='';$('v-mv').disabled=false;$('v-measured').checked=true;
+  $('v-stats').textContent='';$('verr').hidden=$('compare').hidden=true;
+  $('history').replaceChildren(...(l.history??[]).map((v,i)=>{
+    const s=v.shots&&shotStats(v.shots);
+    return el('li',{},el('b',{textContent:`${nf(v.mv)} fps`}),
+      el('span',{className:'meta',textContent:how(v)+(s?`, ${s.n} shots, spread ${nf(s.es)}, SD ${nf(s.sd,1)}`:'')}),
+      el('div',{className:'row'},button('Use this again',()=>apply(followBc(saved(id),useVelocity(saved(id),i))))));
+  }));
+  if(!l.history?.length)$('history').append(el('li',{textContent:'Old velocities show here after you save a new one.'}));
+  $('vel').showModal();$('vel').scrollTop=0;
+}
+// The velocity being typed: each shot wins over the single box.
+function typed(){
+  const shots=parseShots($('v-shots').value),s=shotStats(shots);
+  if(s)return{mv:Math.round(s.avg),shots,stats:s};
+  return{mv:num('v-mv')};
+}
+// A bullet with speed ranges changes its number with velocity, unless you have changed it yourself.
+function followBc(l,next){
+  const b=bulletById(l.bulletId);
+  if(b?.g1_by_speed&&l.model==='G1'&&l.bc===coefficient(b,l.mv).bc)next.bc=coefficient(b,next.mv).bc;
+  return next;
+}
+const withVelocity=(l,v)=>followBc(l,setVelocity(l,v));
+function preview(){
+  const t=typed(),l=saved(target),s=t.stats;
+  $('v-stats').textContent=s?`Average ${nf(s.avg,1)} fps from ${s.n} ${s.n===1?'shot':'shots'}${s.n>1?`, extreme spread ${nf(s.es)}, standard deviation ${nf(s.sd,1)}`:''}.`:'';
+  $('v-mv').disabled=!!s;
+  const fine=t.mv>=LIM.mv[0]&&t.mv<=LIM.mv[1]&&(!t.shots||t.shots.every(x=>x>=LIM.mv[0]&&x<=LIM.mv[1]));
+  const entered=$('v-mv').value!==''||$('v-shots').value.trim()!=='';
+  $('verr').hidden=fine||!entered;$('verr').textContent=t.shots?`Each shot should be between ${nf(LIM.mv[0])} and ${nf(LIM.mv[1])} fps.`:rangeError('mv');
+  $('compare').hidden=!fine;
+  if(!fine)return null;
+  const day={alt:num('alt'),temp:num('temp')};
+  if(DAY.some(k=>!(day[k]>=LIM[k][0]&&day[k]<=LIM[k][1]))){day.alt=0;day.temp=59}
+  const next=withVelocity(l,{mv:t.mv,shots:t.shots,src:$('v-measured').checked?'measured':'estimated',date:today()});
+  const cols=[l,next].map(x=>{const L={...x,...day},r=mpbr(L),h=at(fly(L,r.angle,Math.ceil(x.si)+1).h,x.si);return[nf(x.mv),`${nf(r.far)} yd`,`${nf(Math.floor(r.max))} yd`,Math.abs(h)<.05?'dead on':`${nf(Math.abs(h),1)} in ${h>0?'high':'low'}`]});
+  $('compare').tBodies[0].innerHTML=['Velocity, fps','Best zero','Hold dead on to',`Height at ${nf(l.si)} yd`].map((t,i)=>`<tr><td>${t}</td><td>${cols[0][i]}</td><td>${cols[1][i]}</td></tr>`).join('');
+  return next;
+}
+async function apply(next){
+  mine=mine.map(m=>m.id===next.id?next:m);
+  $('vel').close();
+  if(sel===next.id)put(next);
+  await commit(`${next.name} is now ${nf(next.mv)} fps.`);
+}
+$('vform').addEventListener('input',preview);
+$('vform').addEventListener('submit',e=>{
+  e.preventDefault();const next=preview();
+  if(!next){$('verr').hidden=false;return}
+  apply(next);
 });
 
-// Backup files are plain JSON. See merge() for what a restore does with what is already here.
+/* Range card */
+$('copy').addEventListener('click',async()=>{
+  if(!shot)return;const{L,r}=shot,nm=saved(sel).name;
+  const txt=[nm,`${L.wt} gr at ${L.mv} fps, ${L.model} ${L.bc}, sight ${L.sight} in, ${L.alt} ft, ${L.temp}°F`,`Hold dead on to ${shot.max} yd on a ${L.zone} in zone`,`Zero ${Math.round(r.far)} yd, ${shot.hi(shot.hs)} at ${L.si} yd`,'','Yards  Path in  MOA  fps  ft-lb',...rows().map(c=>c.slice(0,5).join('  '))].join('\n');
+  try{
+    await (native()?native().copy(txt):navigator.clipboard.writeText(txt));
+    $('copied').textContent='Copied. Paste it in a note or a text.';
+  }catch{$('copied').textContent='Copying was blocked. Press and hold the table to select it.'}
+});
+
+/* Backup files: plain JSON, merged on restore. A restore never overwrites ammo already here. */
 $('backup').addEventListener('click',async()=>{
-  const name='point-blank-backup.json',data=JSON.stringify({app:'mpbr',version:2,...lib},null,2);
-  if(native){native.save(name,data);return}
-  const file=new File([data],name,{type:'application/json'});
-  if(navigator.canShare?.({files:[file]})){
-    try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
-  }
-  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);
-  say(`Backed up ${lib.rifles.length} rifles, ${lib.cartridges.length} cartridges and ${lib.bullets.length} bullets.`);
+  if(!mine.length&&!own.length){say('Nothing to back up yet.');return}
+  const name=`point-blank-ammo-${today()}.json`,text=JSON.stringify({app:'mpbr',version:2,loads:mine,bullets:own},null,2);
+  try{
+    if(native())await native().shareFile(name,text);
+    else{const a=el('a',{href:URL.createObjectURL(new Blob([text],{type:'application/json'})),download:name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}
+  }catch(e){say(/cancel|abort/i.test(e?.message??'')?'No backup made.':'The backup did not work. Try again.');return}
+  backedUp=signature();await store.set('mpbr.backup',backedUp);list();say('Backup made.');
 });
+const goodOwn=b=>!!b&&typeof b.name==='string'&&b.name.trim()!==''&&b.name.length<=80&&b.weight_gr>=LIM.wt[0]&&b.weight_gr<=LIM.wt[1]&&[b.bc?.g1,b.bc?.g7].some(x=>x>=LIM.bc[0]&&x<=LIM.bc[1]);
 $('restore').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async()=>{
   const f=$('file').files[0];$('file').value='';if(!f)return;
   let got;try{got=JSON.parse(await f.text())}catch{}
-  const m=Array.isArray(got?.loads)?fromFlatLoads(lib,got.loads):Array.isArray(got?.cartridges)?merge(lib,got):null;
-  if(!m){say('That is not a backup file from this app.');return}
-  lib=m.lib;settle();
-  commit([`Restored: ${m.added} added${m.updated?`, ${m.updated} updated`:''}${m.already?`, ${m.already} already here`:''}.`,m.bad?`${m.bad} skipped because they were not usable.`:''].filter(Boolean).join(' '));
+  if(!Array.isArray(got?.loads)){say('That is not a backup file from this app.');return}
+  const {add,same,bad}=merge(mine,got.loads);
+  mine.push(...add);
+  for(const b of Array.isArray(got.bullets)?got.bullets:[])
+    if(goodOwn(b)&&!own.some(o=>o.name===b.name&&o.weight_gr===b.weight_gr))own.push({id:newId(),name:b.name,weight_gr:b.weight_gr,bc:b.bc.g7?{g7:b.bc.g7}:{g1:b.bc.g1}});
+  await store.set('mpbr.bullets',own);
+  const said=[`Restored ${add.length}.`];
+  if(same)said.push(`${same} already here.`);
+  if(bad)said.push(`${bad} skipped, not usable.`);
+  commit(said.join(' '));
 });
 
-// Published 200 yard zero tables, 1.5 inch sights.
+/* Bullet library: the copy in the app, then anything newer from online. */
+function libinfo(){
+  $('libinfo').textContent=`${nf(library.bullets.length)} bullets, dated ${new Date(library.version*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}. They work with no signal.`;
+}
+async function update(asked){
+  if(asked)$('libnote').textContent='Checking…';
+  try{
+    const res=await fetch(UPDATE_URL,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+    if(!res.ok)throw new Error(res.status);
+    const got=await res.json(),next=combine(shipped,got);
+    await store.set('mpbr.checked',Date.now());
+    if(next!==shipped&&next.version>library.version){
+      library=next;await store.set('mpbr.library',got);libinfo();$('libnote').textContent='Updated. Your saved ammo is unchanged.';
+    }else if(asked)$('libnote').textContent='You have the newest list.';
+  }catch{if(asked)$('libnote').textContent='Could not check. The list in the app still works.'}
+}
+$('libcheck').onclick=()=>update(true);
+
+/* Published 200 yard zero tables, 1.5 inch sights. */
 const ASM={rho:.0751,c:1120.27},STD=air(0,59);
 $('ckb').innerHTML=[['Hornady 6.5 CM 143 ELD-X','G7',.314,2700,STD,-7.9,-44.5],['Hornady 6.5 CM 129 SST','G1',.485,2950,ASM,-6.8,-39.7],['Barnes 6.5 CM 127 LRX','G1',.468,2850,STD,-7.5,-43.5],['Hornady .243 90 ELD-X','G7',.206,3150,STD,-6.1,-36.6],['Hornady .22 CM 80 ELD-X','G7',.244,3285,STD,-5.3,-31.1],['Hornady .223 55 V-MAX','G1',.255,3240,ASM,-7,-45.8],['Federal .30-06 165 Trophy Bonded Tip','G1',.45,2800,ASM,-7.9,-45.8]]
 .map(([n,model,bc,mv,a,h3,h5])=>{const L={model,bc,mv,air:a,sight:1.5},h=fly(L,zeroAt(L,200),500).h;return`<tr><td>${n}</td><td>${nf(h3,1)}</td><td>${nf(h[300],1)}</td><td>${nf(h5,1)}</td><td>${nf(h[500],1)}</td></tr>`}).join('');
 
-show();save();
+/* Start */
+async function start(){
+  const stored=await store.get('mpbr.loads',[]);
+  mine=(Array.isArray(stored)?stored:[]).filter(ok).map(clean);
+  own=(await store.get('mpbr.bullets',[])).filter(goodOwn);
+  backedUp=await store.get('mpbr.backup',null);
+  const last=await store.get('mpbr.last',null);
+  $('alt').value=0;$('temp').value=59;
+  // Today's conditions come back either way. The rest only for ammo that is still saved.
+  for(const k of DAY)if(last?.vals?.[k]!=null)$(k).value=last.vals[k];
+  if(saved(last?.sel)){
+    sel=last.sel;put(saved(sel));
+    if(last.vals){for(const k of AMMO)if(last.vals[k]!=null)$(k).value=last.vals[k];$(last.model==='G7'?'g7':'g1').checked=true}
+  }
+  menu();calc();
+  native()?.onBack(()=>{
+    const open=document.querySelector('dialog[open]');
+    if(open){open.close();return true}
+    if($('calc').hidden){show('calc');return true}
+    return false;
+  });
+  try{shipped=await (await fetch('data/bullets.json')).json()}catch{}
+  library=combine(shipped,await store.get('mpbr.library',null));
+  libinfo();
+  if(navigator.onLine&&Date.now()-await store.get('mpbr.checked',0)>864e5)update(false);
+}
+start();
 
-if(!native&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!native()&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

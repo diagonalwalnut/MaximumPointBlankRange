@@ -1,6 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">Point Blank</string>
-    <string name="saved">Backup saved</string>
-    <string name="not_saved">The backup could not be saved there</string>
-    <string name="no_files_app">No app here can open or save files</string>
+    <string name="title_activity_main">Point Blank</string>
+    <string name="package_name">com.diagonalwalnut.pointblank</string>
+    <string name="custom_url_scheme">com.diagonalwalnut.pointblank</string>
 </resources>
