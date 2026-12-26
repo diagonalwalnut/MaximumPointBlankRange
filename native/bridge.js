@@ -25,6 +25,7 @@ if (Capacitor.isNativePlatform()) {
       return {lat: coords.latitude, lon: coords.longitude};
     },
     address: text => Address.find({text}),
+    info: () => App.getInfo(),
     onBack: handler => App.addListener('backButton', () => { if (!handler()) App.exitApp(); }),
   };
 }

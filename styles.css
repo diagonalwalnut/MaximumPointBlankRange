@@ -61,7 +61,7 @@ ul{margin:0;padding-left:20px;max-width:66ch}li{margin-bottom:8px}
 h3{font:700 24px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:20px 0 8px}
 a{color:var(--link)}
 .tabs{display:flex;gap:8px;margin-top:12px}
-.tabs button{flex:1;max-width:200px;border-color:var(--on);color:var(--on)}
+.tabs button{padding:0 4px;flex:1 1 auto;max-width:200px;border-color:var(--on);color:var(--on)}
 .tabs button[aria-current=page]{background:var(--on);color:#fff}
 #top.plain .pick,#top.plain .hero,#top.plain .empty{display:none}
 .empty{display:none;margin-top:20px}#top.none .empty{display:block}#top.none .pick,#top.none .hero,#calc.none .two:not(#facts){display:none}
@@ -107,3 +107,4 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:p
 #dout{margin-bottom:12px}#dout:empty{margin:0}
 details.article+details.article{margin-top:0}
 #powder .hint{margin-top:2px}
+ul.links{list-style:none;padding:0}ul.links li{margin:0}ul.links a{display:inline-block;padding:12px 0}

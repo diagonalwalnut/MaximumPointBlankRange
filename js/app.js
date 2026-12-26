@@ -251,7 +251,7 @@ $('wx').addEventListener('close',()=>asking++);
 
 /* Screens */
 function show(screen){
-  for(const id of ['calc','ammo','learn']){
+  for(const id of ['calc','ammo','learn','about']){
     $(id).hidden=id!==screen;
     if(id===screen)$('tab-'+id).setAttribute('aria-current','page');else $('tab-'+id).removeAttribute('aria-current');
   }
@@ -261,7 +261,7 @@ function show(screen){
   if(screen==='calc')calc();
   scrollTo(0,0);
 }
-for(const id of ['calc','ammo','learn'])$('tab-'+id).onclick=()=>show(id);
+for(const id of ['calc','ammo','learn','about'])$('tab-'+id).onclick=()=>show(id);
 // Closing a form with something typed in it asks first.
 const starts=new Map();
 const contents=d=>[...d.querySelectorAll('input,select,textarea')].filter(i=>i.id!=='q'&&i.id!=='cal').map(i=>i.type==='checkbox'||i.type==='radio'?i.checked:i.value).join('\n');
@@ -641,6 +641,8 @@ async function start(){
     }
   }
   menu();calc();
+  // Read from the installed app itself, so it always matches the build.
+  native()?.info().then(i=>{$('version').textContent=`Version ${i.version} (build ${i.build})`;$('version').hidden=false}).catch(()=>{});
   native()?.onBack(()=>{
     const open=document.querySelector('dialog[open]');
     if(open){shut(open);return true}
