@@ -103,3 +103,7 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:p
 .article summary{font:700 22px/1.15 "Barlow Condensed","Arial Narrow",sans-serif;padding:8px 0}
 .article summary::before{content:"+";width:24px;flex:none}.article[open] summary::before{content:"−"}
 .tabs button{padding:0 8px}
+#drops th,#drops td{padding-inline:4px}
+#dout{margin-bottom:12px}#dout:empty{margin:0}
+details.article+details.article{margin-top:0}
+#powder .hint{margin-top:2px}

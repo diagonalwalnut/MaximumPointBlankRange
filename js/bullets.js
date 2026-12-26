@@ -39,4 +39,15 @@ function search(list,text,diameter){
   });
 }
 
-export {UPDATE_URL, calName, good, combine, coefficient, label, search};
+// Factory loads are found the same way, by cartridge, weight, bullet or item number.
+const factoryLabel=f=>`${f.maker} ${f.weight_gr} gr ${f.bullet}`;
+function searchFactory(list,text,diameter){
+  const words=text.toLowerCase().split(/\s+/).map(plain).filter(Boolean);
+  return list.filter(f=>{
+    if(diameter&&f.diameter_in!==diameter)return false;
+    const hay=plain(`${f.cartridge} ${f.maker} ${f.weight_gr}gr ${f.bullet} ${f.item??''}`);
+    return words.every(w=>hay.includes(w));
+  });
+}
+
+export {UPDATE_URL, calName, good, combine, coefficient, label, search, factoryLabel, searchFactory};

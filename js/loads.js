@@ -1,6 +1,10 @@
 // Saved ammo: the fields, the range each one may take, velocity history and backups.
-const LIM={mv:[400,5000,'Muzzle velocity'],wt:[5,1000,'Bullet weight'],bc:[.03,1.5,'Ballistic coefficient'],zone:[.5,30,'Vital zone'],sight:[0,6,'Sight height'],si:[10,1000,'Sight-in distance'],alt:[-1000,15000,'Altitude'],temp:[-60,130,'Temperature']};
-const N=Object.keys(LIM);
+const LIM={mv:[400,5000,'Muzzle velocity'],wt:[5,1000,'Bullet weight'],bc:[.03,1.5,'Ballistic coefficient'],zone:[.5,30,'Target zone'],sight:[0,6,'Sight height'],si:[10,1000,'Sight-in distance'],alt:[-1000,15000,'Altitude'],temp:[-60,130,'Temperature'],
+  press:[15,32,'Air pressure'],hum:[0,100,'Humidity'],wind:[0,60,'Wind speed'],gust:[0,90,'Gust speed'],slope:[-60,60,'Slope angle'],
+  zero:[10,600,'Your zero'],zeroAlt:[-1000,15000,'Altitude when zeroed'],zeroTemp:[-60,130,'Temperature when zeroed']};
+// Today's conditions that may be left blank, and the optional record of how the sights are set.
+const EXTRA=['press','hum','wind','gust','slope'],ZERO=['zero','zeroAlt','zeroTemp'];
+const N=Object.keys(LIM).filter(k=>!EXTRA.includes(k)&&!ZERO.includes(k));
 // Altitude and temperature describe the day, so they are not saved with the ammo.
 const DAY=['alt','temp'],AMMO=N.filter(k=>!DAY.includes(k));
 // Optional notes on an ammo entry. The app never reads them back into the math.
@@ -15,7 +19,9 @@ const today=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStar
 // One velocity: the speed, how it was found, when, and the chronograph shots if there were any.
 function velocity(v){
   if(!v||!inRange('mv',v.mv))return null;
-  const o={mv:v.mv,src:v.src==='measured'?'measured':'estimated',date:/^\d{4}-\d\d-\d\d$/.test(v.date)?v.date:''};
+  const o={mv:v.mv,src:v.src==='measured'||v.src==='box'?v.src:'estimated',date:/^\d{4}-\d\d-\d\d$/.test(v.date)?v.date:''};
+  // The temperature it was shot at, used to work out how the powder changes.
+  if(inRange('temp',v.shotTemp))o.shotTemp=v.shotTemp;
   if(Array.isArray(v.shots)){const s=v.shots.filter(x=>inRange('mv',x)).slice(0,100);if(s.length>1)o.shots=s}
   return o;
 }
@@ -27,6 +33,11 @@ function clean(g){
   const now=velocity(g);
   l.src=now.src;l.date=now.date;
   if(now.shots)l.shots=now.shots;
+  if('shotTemp' in now)l.shotTemp=now.shotTemp;
+  if(inRange('zero',g.zero))for(const k of ZERO)if(inRange(k,g[k]))l[k]=g[k];
+  if(g.powderTemp===true)l.powderTemp=true;
+  // The test barrel a box speed was measured in.
+  if(g.barrel>=5&&g.barrel<=40)l.barrel=g.barrel;
   l.history=(Array.isArray(g.history)?g.history:[]).map(velocity).filter(Boolean).slice(0,HISTORY);
   return l;
 }
@@ -36,6 +47,7 @@ const current=l=>velocity(l);
 function setVelocity(l,v){
   const next=velocity(v),was=current(l),out={...l,...next,history:[was,...(l.history??[])].slice(0,HISTORY)};
   if(!next.shots)delete out.shots;
+  if(!('shotTemp' in next))delete out.shotTemp;
   // A name the app made carries the velocity, so it follows it.
   if(out.autoName)out.name=out.name.replace(/[\d,]+ fps/,`${next.mv.toLocaleString('en-US')} fps`);
   return out;
@@ -64,7 +76,7 @@ function freeName(list,name,id){
 // Work out what a backup adds. An entry whose name is taken by a different one gets a numbered name.
 function merge(mine,got){
   const add=[];let same=0,bad=0;
-  const key=l=>[l.model,...AMMO.map(k=>l[k])].join(),base=s=>s.toLowerCase().replace(/ \(\d+\)$/,'');
+  const key=l=>[l.model,...AMMO.map(k=>l[k]),...ZERO.map(k=>l[k]??'')].join(),base=s=>s.toLowerCase().replace(/ \(\d+\)$/,'');
   for(const g of got){
     if(!ok(g)){bad++;continue}
     const all=[...mine,...add],l={...clean(g),id:newId()};
@@ -75,4 +87,12 @@ function merge(mine,got){
   return{add,same,bad};
 }
 
-export {LIM, N, DAY, AMMO, TEXT, ok, clean, newId, today, velocity, setVelocity, useVelocity, shotStats, parseShots, taken, freeName, merge};
+// A rifle remembers what is the same for every load fired from it.
+const rifleOk=r=>!!r&&typeof r.name==='string'&&r.name.trim()!==''&&r.name.length<=60&&inRange('sight',r.sight)&&inRange('si',r.si);
+// Adds the rifle, or brings the one with that name up to date.
+function keepRifle(list,r){
+  const name=r.name.trim().slice(0,60),next={name,sight:r.sight,si:r.si};
+  return[...list.filter(o=>o.name.toLowerCase()!==name.toLowerCase()),next].sort((a,b)=>a.name.localeCompare(b.name));
+}
+
+export {LIM, N, DAY, AMMO, EXTRA, ZERO, rifleOk, keepRifle, inRange, TEXT, ok, clean, newId, today, velocity, setVelocity, useVelocity, shotStats, parseShots, taken, freeName, merge};

@@ -18,7 +18,9 @@ function cd(table,m){
 // Point-mass flight, RK4 in one-yard steps. Heights are inches from a level line of sight; index = yards.
 function fly(L,angle,maxYd,floorIn){
   const T=DRAG[L.model],A=L.air||air(L.alt,L.temp),K=A.rho*Math.PI/(8*144*L.bc),G=32.174,h=3;
-  const f=(vx,vy)=>{const v=Math.hypot(vx,vy),d=K*v*cd(T,v/A.c);return[-d,(-d*vy-G)/vx,vy/vx,1/vx]};
+  // On a slope, distance runs along the line of sight and gravity splits into a part along it and a part across it.
+  const slope=(L.slope||0)*Math.PI/180,gx=G*Math.sin(slope),gy=G*Math.cos(slope);
+  const f=(vx,vy)=>{const v=Math.hypot(vx,vy),d=K*v*cd(T,v/A.c);return[-d-gx/vx,(-d*vy-gy)/vx,vy/vx,1/vx]};
   let vx=L.mv*Math.cos(angle),vy=L.mv*Math.sin(angle),y=-L.sight/12,t=0;
   const H=[y*12],V=[L.mv],S=[0];
   for(let i=1;i<=maxYd;i++){
@@ -36,7 +38,7 @@ function cross(h,level,up){ // first yard where the path crosses level, going up
   for(let i=1;i<h.length;i++)if(up?h[i-1]<level&&h[i]>=level:h[i-1]>=level&&h[i]<level)return i-1+(level-h[i-1])/(h[i]-h[i-1]);
   return null;
 }
-// Aim the bore so the highest point of the path just touches the top of the vital zone.
+// Aim the bore so the highest point of the path just touches the top of the target zone.
 function mpbr(L){
   const r=L.zone/2;let lo=0,hi=0.15;
   for(let n=0;n<44;n++){const m=(lo+hi)/2;Math.max(...fly(L,m,3000,-r).h)>r?hi=m:lo=m}

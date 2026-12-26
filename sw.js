@@ -1,10 +1,10 @@
 // Keeps the whole app on the device so it opens with no signal.
 // VERSION is a hash of the files below. After changing any of them run `npm run stamp`; `npm test` fails if you forget.
-const VERSION='8e0ceac29cfe';
+const VERSION='d83b2e9f79ad';
 const FILES=[
   './','styles.css','manifest.webmanifest',
-  'js/app.js','js/ballistics.js','js/bullets.js','js/loads.js','js/store.js',
-  'data/bullets.json','data/LICENSE.md',
+  'js/app.js','js/ballistics.js','js/bullets.js','js/loads.js','js/store.js','js/shot.js','js/weather.js',
+  'data/bullets.json','data/factory.json','data/LICENSE.md',
   'fonts/barlow-latin-400-normal.woff2','fonts/barlow-latin-500-normal.woff2','fonts/barlow-latin-600-normal.woff2','fonts/barlow-condensed-latin-700-normal.woff2',
   'icons/icon.svg','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'
 ];
